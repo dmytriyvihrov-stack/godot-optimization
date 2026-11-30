@@ -2,7 +2,7 @@
 
 ## The frame meter
 
-`scripts/frame_meter.gd` is a `SceneTree` script: it loads a scene, turns V-Sync off and the frame cap to 0, skips a
+`frame_meter.gd` (in `scripts.md`) is a `SceneTree` script: it loads a scene, turns V-Sync off and the frame cap to 0, skips a
 warm-up, records every frame, and prints one line plus the five worst frames. Run it:
 
 ```bash

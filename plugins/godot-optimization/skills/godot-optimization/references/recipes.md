@@ -1,7 +1,7 @@
 # Recipes (Godot 4, GDScript, Compatibility renderer)
 
 Each one was proven pixel-identical to what it replaces (see SKILL.md section 6 and `measuring.md`). Full working
-versions of the first two are in `scripts/prim.gd` and `scripts/tri_batch.gd`.
+versions of the first two are in `scripts.md` (`prim.gd`, `tri_batch.gd`).
 
 ## 1. Per-frame shapes as four-point primitives
 

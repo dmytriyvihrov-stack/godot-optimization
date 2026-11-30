@@ -1,7 +1,7 @@
 # Optimizing a Godot 4 game by hand, step by step
 
 No Claude needed. This is the same method the skill follows, as a checklist you can work through yourself. The scripts
-it mentions are in `plugins/godot-optimization/skills/godot-optimization/scripts/`; copy them into your project (for
+it mentions are in `godot-scripts/` at the root of this repository; copy them into your project (for
 example `res://tools/`).
 
 The one rule: **a faster version must look and play the same.** Fewer lights, lower resolution, a lower physics tick or

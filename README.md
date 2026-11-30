@@ -36,7 +36,7 @@ how shipped games stayed fast (Halls of Torment, Cassette Beasts, Vampire Surviv
 - **Keeping it fast**: a benchmark log and a performance guideline in the repo.
 - **Web export size**: what is really in the `.pck`, excluding folders, a slim engine build without 3D.
 
-Included scripts (`plugins/godot-optimization/skills/godot-optimization/scripts/`):
+Included scripts (`godot-scripts/`; the skill carries the same code in `references/scripts.md`):
 
 | file | what it does |
 |---|---|

@@ -25,8 +25,8 @@ Files beside this one:
 - `references/recipes.md`: code for the techniques that paid most.
 - `references/measuring.md`: the frame meter, splitting a frame, the proof harness, a benchmark log.
 - `references/web-export.md`: a smaller, faster-loading web build (what is in the pack, a slim engine without 3D).
-- `scripts/prim.gd`, `scripts/tri_batch.gd`: drop-in batched drawing helpers. `scripts/frame_meter.gd`: a frame meter
-  to adapt. `scripts/img_diff.gd`: two screenshots pixel against pixel.
+- `references/scripts.md`: four GDScript files as code to save into a project: `prim.gd` and `tri_batch.gd` (drop-in
+  batched drawing helpers), `frame_meter.gd` (a frame meter to adapt), `img_diff.gd` (two screenshots pixel against pixel).
 
 **The rule above all: a cheaper way must look and play the same.** A cut that changes the picture or the feel (fewer
 lights, softer shadows, lower resolution, enemies thinking less often, cheaper collision, fewer effects, a lower physics
@@ -62,7 +62,7 @@ powercfg /getactivescheme
 Never optimise by guessing. On the game this was learned on, the guesses (decals, shader compiles, physics, a fog layer)
 were wrong every time; splitting found polygons, draw calls, a view built twice per level, and per-cell loops.
 
-1. **A frame meter** (`scripts/frame_meter.gd`, details in `references/measuring.md`): the real game on a fixed level
+1. **A frame meter** (`frame_meter.gd` in `references/scripts.md`, details in `references/measuring.md`): the real game on a fixed level
    and seed, `--fixed-fps 60`, V-Sync off, `Engine.max_fps = 0`. Per frame: wall time, the physics step, the draw step
    (`RenderingServer.frame_pre_draw` to `frame_post_draw`), GPU and render CPU
    (`viewport_set_measure_render_time`, a few frames late), draw calls and items drawn. Report average, p95, worst,
@@ -81,12 +81,12 @@ were wrong every time; splitting found polygons, draw calls, a view built twice 
 - **Only rects, nine-patches and primitives batch.** `draw_polygon`, `draw_colored_polygon`, `draw_circle`, `draw_arc`,
   `draw_polyline` and `draw_multiline` each make their own GPU buffers when recorded and are a draw call of their own
   every frame after. 200 a frame cost 29 ms on OpenGL (40 on ANGLE), with frames stalled 50 to 250 ms.
-- **Redrawn every frame: draw shapes as `draw_primitive`s** (`scripts/prim.gd`), all with four points: a batch breaks
+- **Redrawn every frame: draw shapes as `draw_primitive`s** (`prim.gd` in `references/scripts.md`), all with four points: a batch breaks
   when the point count changes, so a triangle is a quad with its last point twice. The engine's shapes can be matched to
   the pixel: draw_polygon cuts a quad 0-1-3 / 1-2-3; draw_circle is a 64-sided fan; a thick polyline has mitred joints
   and square ends; any polygon is `Geometry2D.triangulate_polygon`.
 - **Kept (drawn once, redrawn on change) with many shapes: one `ArrayMesh`** with vertex colours, one `draw_mesh`
-  (`scripts/tri_batch.gd`); flush before any texture draw so the order holds. 2287 draw calls became 112.
+  (`tri_batch.gd` in `references/scripts.md`); flush before any texture draw so the order holds. 2287 draw calls became 112.
 - **Kept with a few shapes: the engine's calls are fine.** Primitives are batched again every frame, so primitives on a
   kept drawing cost more than polygons (it made a level 4 ms slower).
 - **Batches break** on a change of texture, material, blend mode, filter, clip, lit or unlit, command type, primitive
@@ -139,7 +139,7 @@ were wrong every time; splitting found polygons, draw calls, a view built twice 
   renderer of `--headless` draws nothing), read both back, count pixels that differ by more than 2/255. Zero, or it does
   not ship. Harness in `references/measuring.md`.
 - **The whole screen**: snap the same frame of the same level and seed from the old build and the new one and diff them
-  (`scripts/img_diff.gd`). Diff the old build against itself too: animated parts differ run to run, and only differences
+  (`img_diff.gd` in `references/scripts.md`). Diff the old build against itself too: animated parts differ run to run, and only differences
   outside that area count.
 - **Logic**: the same outputs over many cases (a byte-for-byte comparison, many seeds).
 - The proof catches real bugs: a row-run rewrite once used -1 as "no run" and lost every run at negative cell indices.
