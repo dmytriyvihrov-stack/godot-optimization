@@ -94,4 +94,4 @@ for j: int in range(j0, j1 + 1):
 A `extends SceneTree` script: for each case make two SubViewports (transparent, UPDATE_ALWAYS) each with a Node2D whose
 `draw` calls the old or the new function; wait a few frames and `RenderingServer.frame_post_draw`; read both textures
 back; count pixels whose max channel differs by more than 2/255. Print `SAME <case> <drawn> <differ> <worst>`. Run
-windowed (`--audio-driver Dummy --windowed`), never headless.
+windowed with the dummy audio driver, never headless.

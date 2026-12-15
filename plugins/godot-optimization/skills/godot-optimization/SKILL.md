@@ -17,7 +17,7 @@ description: >
 
 Learned on a shipped-to-testers Godot 4.7 2D action roguelite (Compatibility renderer for the web export, an AMD Vega 11
 laptop at 2496 x 1664, hundreds of enemies and effects): the heaviest level went from 38 to 19.5 ms a frame, the worst
-frames from 120 to 170 ms down to 35 to 45, levels loaded 0.4 to 1 s sooner, the web build's load on itch.io from 21 s
+frames from 120 to 170 ms down to 35 to 45, levels loaded 0.4 to 1 s sooner, the web build's load on itch from 21 s
 to 9 s. Every cut was proven pixel-identical. Then checked against Godot's engine source and docs and against how
 shipped games stayed fast (Halls of Torment, Cassette Beasts, Vampire Survivors, Noita, Factorio).
 
@@ -37,14 +37,10 @@ tick, a 30 fps mode) is a design change: propose it with numbers, never ship it 
 A slow number on a loaded or unplugged laptop sends you hunting a regression that is the machine. Before the first timed
 run of a session, and again when a run looks off:
 
-```powershell
-Get-CimInstance Win32_Battery | Select-Object BatteryStatus,EstimatedChargeRemaining   # 2 = on the charger, 1 = battery
-(Get-CimInstance Win32_Processor).LoadPercentage                                       # idle should be under ~15
-Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Name,CPU
-powercfg /getactivescheme
-```
-
-(macOS: `pmset -g batt`, `top -l 1 -o cpu | head -20`; Linux: `cat /sys/class/power_supply/*/status`, `top -bn1 | head`.)
+- Is the laptop on its charger, or on battery?
+- Is the processor close to idle (under about 15 percent load) before the game starts?
+- Which programs use the most processor time right now?
+- Which power plan is active?
 
 - On battery, a battery-saver plan, or something heavy running (a browser with many tabs, an AI app, another Godot, a
   video): say so and ask the user to plug in and close what they can. Never kill their programs. If they say go on,
@@ -52,7 +48,7 @@ powercfg /getactivescheme
 - A laptop drifts 1 to 2 ms a frame as it warms: compare old and new **alternated, at least twice each**, never one run
   against one.
 - One Godot run at a time, each with a hard timeout; long batches in the background.
-- Test runs silent (`--audio-driver Dummy`) and windowed. An unfocused test window is throttled by the OS when V-Sync is
+- Test runs silent (Godot's dummy audio driver) and windowed. An unfocused test window is throttled by the OS when V-Sync is
   on: never judge V-Sync from a test window.
 - Run on a throwaway save, never the player's own: games that deal content off saved progress lay something else every
   run otherwise, and a probe can corrupt real progress.
@@ -63,7 +59,7 @@ Never optimise by guessing. On the game this was learned on, the guesses (decals
 were wrong every time; splitting found polygons, draw calls, a view built twice per level, and per-cell loops.
 
 1. **A frame meter** (`frame_meter.gd` in `references/scripts.md`, details in `references/measuring.md`): the real game on a fixed level
-   and seed, `--fixed-fps 60`, V-Sync off, `Engine.max_fps = 0`. Per frame: wall time, the physics step, the draw step
+   and seed, a fixed step of 60 frames a second, V-Sync off, `Engine.max_fps = 0`. Per frame: wall time, the physics step, the draw step
    (`RenderingServer.frame_pre_draw` to `frame_post_draw`), GPU and render CPU
    (`viewport_set_measure_render_time`, a few frames late), draw calls and items drawn. Report average, p95, worst,
    frames over 17 / 33 / 50 ms, and each spike with what ran in it.
@@ -130,13 +126,13 @@ were wrong every time; splitting found polygons, draw calls, a view built twice 
   that misses one refresh (16.7 ms at 60 Hz) waits for the next and shows at 33 ms. A game averaging 12 ms with a p95 of
   20 reads as 30 to 40 fps. To hold 60, the **p95 and the hitches** must fall under 16.7 ms, not the average. Off, cap
   with `Engine.max_fps` at the refresh rate.
-- On Windows, ANGLE (`--rendering-driver opengl3_angle`, D3D11) can remove OpenGL driver stalls at some average cost:
+- On Windows, the ANGLE rendering driver (OpenGL over D3D11) can remove OpenGL driver stalls at some average cost:
   measure both, offer, do not switch the default unasked.
 
 ## 6. Proving it looks the same (never skip)
 
-- **Shape against shape**: draw the engine's call and the cheap version into two SubViewports (a windowed run: the dummy
-  renderer of `--headless` draws nothing), read both back, count pixels that differ by more than 2/255. Zero, or it does
+- **Shape against shape**: draw the engine's call and the cheap version into two SubViewports (a windowed run: the
+  headless mode's dummy renderer draws nothing), read both back, count pixels that differ by more than 2/255. Zero, or it does
   not ship. Harness in `references/measuring.md`.
 - **The whole screen**: snap the same frame of the same level and seed from the old build and the new one and diff them
   (`img_diff.gd` in `references/scripts.md`). Diff the old build against itself too: animated parts differ run to run, and only differences
@@ -146,8 +142,8 @@ were wrong every time; splitting found polygons, draw calls, a view built twice 
 
 ## 7. Keeping it fast
 
-- Write a short performance guideline into the repo and point at it from the project's instructions (CLAUDE.md or
-  AGENTS.md): new code that draws, runs every frame or runs while loading follows it.
+- Write a short performance guideline into the repo and point at it from the project's own contributor notes:
+  new code that draws, runs every frame or runs while loading follows it.
 - A benchmark script on fixed levels and seeds at the target resolution, each run capped, on a throwaway save, appending
   one line a level (avg, p95, worst, frames over 17 / 33, GPU, draw calls) to a text log. Not a `.csv` inside the Godot
   project: Godot imports it as a translation. Every change that touches drawing or per-frame code adds its lines.
@@ -161,11 +157,8 @@ are written down.
 
 ## Sources
 
-- Engine: `drivers/gles3/rasterizer_canvas_gles3.cpp`, `servers/rendering/renderer_canvas_cull.cpp`,
-  `drivers/gles3/shader_gles3.cpp` (https://github.com/godotengine/godot)
-- Docs: https://docs.godotengine.org/en/stable/tutorials/performance/ (CPU, GPU, general, servers), 2D lights and
-  shadows, jitter and stutter, physics interpolation, exporting for the web; `CanvasItem`, `Texture2D`, `TileMapLayer`
-- https://godotengine.org/article/why-isnt-godot-ecs-based-game-engine/ ; https://benchmarks.godotengine.org/
-- Halls of Torment: https://fullcleared.com/features/inside-halls-of-torment-an-interview-with-chasing-carrots/
-- Cassette Beasts: https://godotengine.org/article/godot-showcase-cassette-beasts/
-- Noita: https://80.lv/articles/noita-a-game-based-on-falling-sand-simulation/ ; Factorio Friday Facts #204
+- Godot's engine source: the GLES3 canvas renderer, the canvas culling code and the GLES3 shader code.
+- Godot's documentation: performance (CPU, GPU, general, servers), 2D lights and shadows, jitter and stutter, physics
+  interpolation, exporting for the web; the class pages of `CanvasItem`, `Texture2D` and `TileMapLayer`.
+- Godot's articles on why the engine is not ECS-based and on Cassette Beasts, and its public benchmarks.
+- Interviews and articles on Halls of Torment and Noita; Factorio Friday Facts 204.

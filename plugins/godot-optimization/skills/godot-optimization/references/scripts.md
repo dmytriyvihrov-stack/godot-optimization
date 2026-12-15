@@ -2,7 +2,7 @@
 
 The directory ships skills as text only, so the four GDScript files live here as code blocks. Save each block as
 the file named in its heading inside your project (for example `res://tools/<name>.gd`). The same files are in the
-repository's `godot-scripts/` folder: https://github.com/dmytriyvihrov-stack/godot-optimization/tree/main/godot-scripts
+plugin repository's `godot-scripts/` folder.
 
 ## prim.gd
 
@@ -219,9 +219,8 @@ extends SceneTree
 ## prints the average, p95 and worst frame, how many frames went over 17 / 33 / 50 ms, the draw step, GPU and render CPU
 ## time, draw calls and objects drawn, and the worst frames one by one.
 ##
-## Copy it into your project (for example res://tools/frame_meter.gd) and run it windowed, silent, at a fixed tick:
-##   godot --path . --audio-driver Dummy --windowed --fixed-fps 60 --script res://tools/frame_meter.gd -- \
-##     scene=res://levels/level_3.tscn frames=900 warmup=120 log=user://bench.txt label=main
+## Copy it into your project and run it as the main loop script: windowed, silent, at a fixed step of 60 frames a second.
+## Its arguments are key=value pairs: scene, frames, warmup, log and label.
 ##
 ## Adapt `_setup_scene` if your game needs a seed, a save slot or a menu skipped before the level runs. Use a throwaway
 ## save: never point this at the player's own progress. Run old and new builds alternated, at least twice each.
@@ -339,7 +338,7 @@ Two screenshots pixel against pixel.
 extends SceneTree
 ## Two pictures pixel against pixel: how many differ by more than 2 of 255 on a channel, and
 ## the box they lie in; with a third path, the first picture with them painted magenta.
-##   godot --headless --script res://img_diff.gd -- a.png b.png [diff.png]
+## Its arguments are the first picture, the second and, if wanted, a path for the painted one. It may run headless.
 
 func _initialize() -> void:
 	var a: PackedStringArray = OS.get_cmdline_user_args()

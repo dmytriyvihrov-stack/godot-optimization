@@ -94,3 +94,46 @@ Do not guess. Guesses are usually wrong.
 
 More depth on every step: `plugins/godot-optimization/skills/godot-optimization/SKILL.md` (it is plain Markdown, readable
 without Claude).
+
+## Commands
+
+The skill's own text describes these in words; here they are to copy.
+
+Check the machine on Windows (PowerShell): charger (2 is plugged in, 1 is battery), processor load, the busiest
+programs, the power plan.
+
+```powershell
+Get-CimInstance Win32_Battery | Select-Object BatteryStatus,EstimatedChargeRemaining
+(Get-CimInstance Win32_Processor).LoadPercentage
+Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Name,CPU
+powercfg /getactivescheme
+```
+
+On macOS: `pmset -g batt` and `top -l 1 -o cpu | head -20`. On Linux: `cat /sys/class/power_supply/*/status` and
+`top -bn1 | head`.
+
+Try ANGLE instead of the OpenGL driver on Windows: add `--rendering-driver opengl3_angle`.
+
+Build a web export template without 3D, from Godot's source at your editor's exact tag, with the Emscripten version in
+that tag's `.github/workflows/web_builds.yml` (`EM_VERSION`):
+
+```bash
+scons platform=web target=template_release threads=yes arch=wasm32 disable_3d=yes
+```
+
+Serve an exported web build with the headers a threaded build needs, from Godot's source folder:
+
+```bash
+python platform/web/serve.py -n -p 8060 -r path/to/export
+```
+
+## Sources
+
+- Engine: `drivers/gles3/rasterizer_canvas_gles3.cpp`, `servers/rendering/renderer_canvas_cull.cpp`,
+  `drivers/gles3/shader_gles3.cpp` in https://github.com/godotengine/godot
+- Docs: https://docs.godotengine.org/en/stable/tutorials/performance/
+- https://godotengine.org/article/why-isnt-godot-ecs-based-game-engine/ and https://benchmarks.godotengine.org/
+- Halls of Torment: https://fullcleared.com/features/inside-halls-of-torment-an-interview-with-chasing-carrots/
+- Cassette Beasts: https://godotengine.org/article/godot-showcase-cassette-beasts/
+- Noita: https://80.lv/articles/noita-a-game-based-on-falling-sand-simulation/
+- Factorio Friday Facts #204

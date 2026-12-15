@@ -3,18 +3,17 @@
 ## The frame meter
 
 `frame_meter.gd` (in `scripts.md`) is a `SceneTree` script: it loads a scene, turns V-Sync off and the frame cap to 0, skips a
-warm-up, records every frame, and prints one line plus the five worst frames. Run it:
+warm-up, records every frame, and prints one line plus the five worst frames.
 
-```bash
-godot --path . --audio-driver Dummy --windowed --fixed-fps 60 --script res://tools/frame_meter.gd -- \
-  scene=res://levels/level_3.tscn frames=900 warmup=120 log=user://bench.txt label=before
-```
+Run it as the project's main loop script, with these settings:
 
-- `--fixed-fps 60` makes every run step the game the same way, so two builds see the same frames.
-- Windowed, never `--headless`: the headless renderer draws nothing, so drawing costs vanish.
-- `--audio-driver Dummy`: silent, and audio threads out of the numbers.
-- Wrap the command in a timeout (PowerShell `Start-Process ... -Wait` with a job timeout, or `timeout 300` on Unix) so a
-  hung run cannot block the next.
+- A fixed step of 60 frames a second, so every run steps the game the same way and two builds see the same frames.
+- Windowed, never headless: the headless renderer draws nothing, so drawing costs vanish.
+- The dummy audio driver: silent, and audio threads out of the numbers.
+- The script's own arguments, as key=value pairs: `scene` (the scene to load), `frames` (how many to record, for example
+  900), `warmup` (how many to skip first, for example 120), `log` (a text file to append to) and `label` (a name for the
+  build, such as before or after).
+- A hard time limit on the run, so a hung one cannot block the next.
 - If the game starts from a menu or deals a level from a seed, change `_setup_scene` to start that level directly with a
   fixed seed and a throwaway save.
 
@@ -41,7 +40,7 @@ static func t1(name: StringName, from: int) -> void: acc[name] = acc.get(name, 0
    time and rerun. Print the node paths you switched off.
 3. Load the level twice in one process: if a cost disappears the second time it is a first-time cost (shader compile,
    a bake, a texture upload): warm it during loading instead.
-4. Revert the stopwatches when done (`git checkout -- <files>` of the throwaway edit only).
+4. Revert the stopwatches when done, and only them: the throwaway edit, not the work under it.
 
 ## The pixel proof for a drawing change
 
@@ -51,8 +50,8 @@ A `SceneTree` script that draws the old call and the new one side by side and co
 extends SceneTree
 
 func _initialize() -> void:
-	var a := _view(func(ci: CanvasItem) -> void: ci.draw_circle(Vector2(64, 64), 40, Color.RED))
-	var b := _view(func(ci: CanvasItem) -> void: Prim.disc(ci, Vector2(64, 64), 40, Color.RED))
+	var a := _view(func(ci: CanvasItem) -> void: ci.draw_circle(Vector2(64, 64), 40, Color(1, 0, 0)))
+	var b := _view(func(ci: CanvasItem) -> void: Prim.disc(ci, Vector2(64, 64), 40, Color(1, 0, 0)))
 	for i in 4: await process_frame
 	await RenderingServer.frame_post_draw
 	var x: Image = a.get_texture().get_image()
@@ -74,16 +73,13 @@ func _view(draw: Callable) -> SubViewport:
 	return v
 ```
 
-Run windowed (`--audio-driver Dummy --windowed`). Test every shape size and colour case the game uses, not one.
+Run it windowed, with the dummy audio driver. Test every shape size and colour case the game uses, not one.
 
 ## The whole-screen proof
 
 Snap the same frame of the same level and seed from both builds (`get_viewport().get_texture().get_image().save_png()`
-after a fixed number of frames at `--fixed-fps 60`), then:
-
-```bash
-godot --headless --script res://tools/img_diff.gd -- before.png after.png diff.png
-```
+after a fixed number of frames at the fixed step), then run `img_diff.gd` (in `scripts.md`) on the two pictures. It takes
+the old picture, the new one and, if wanted, a path for a picture of the differences; this one may run headless.
 
 Snap the old build twice and diff those too: whatever differs there (particles, a random flicker) is noise; only
 differences outside it count.
@@ -91,6 +87,6 @@ differences outside it count.
 ## A benchmark log
 
 Pick three to five fixed levels and seeds that stress different things (many units, many lights, a big map). A small
-script (Python, PowerShell or bash) runs the frame meter on each with `log=` pointing at one text file, so every build
+script runs the frame meter on each with its `log` argument pointing at one text file, so every build
 appends its lines with a label. Before shipping a change that touches drawing or per-frame code, run old and new
 alternated twice and compare. A level that got worse is fixed or explained before the change ships.
