@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.6
+
+- Two of the skill's own files are now named without their extension. No change to the advice.
+
 ## 1.1.5
 
 - A clearer short description. The author's repository is now named in words. No change to the advice.
@@ -10,7 +14,7 @@
 
 ## 1.1.3
 
-- A few phrases in `techniques.md` made plainer. No change to the advice.
+- A few phrases in the techniques file made plainer. No change to the advice.
 
 ## 1.1.2
 
@@ -28,8 +32,8 @@
 ## 1.1.0
 
 New:
-- `techniques.md`: every technique by how much it gave, with numbers, and a list of what was tried and gave nothing.
-- `godot-4-8.md`: what carries over from Godot 4.7, what to check when moving, what is not measured yet.
+- A techniques file: every technique by how much it gave, with numbers, and a list of what was tried and gave nothing.
+- A file on Godot 4.8: what carries over from Godot 4.7, what to check when moving, what is not measured yet.
 - ANGLE and native OpenGL on Windows: how to compare them, and how to size the canvas item buffer.
 - Level loading: a load in slices, a first draw in parts, scenes held in memory, video memory taken before play.
 - Lights and shadows: casters as outlines, lit layers in small pieces.

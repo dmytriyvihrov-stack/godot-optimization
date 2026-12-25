@@ -20,13 +20,14 @@ build's load on itch from 21 s to 9 s, with the same picture. Then checked again
 against how shipped games stayed fast (Halls of Torment, Cassette Beasts, Vampire Survivors, Noita, Factorio).
 
 Files beside this one:
-- `references/techniques.md`: **every technique by how much it gave**, with numbers, and what was tried and gave nothing.
-  Read it before choosing what to try.
+- The Markdown file `techniques` in `references`: **every technique by how much it gave**, with numbers, and what was tried
+  and gave nothing. Read it before choosing what to try.
 - `references/recipes.md`: how to build the techniques that paid most, step by step, with the details that matter.
 - `references/measuring.md`: the frame meter, splitting a frame, the proof harness, a benchmark log.
 - `references/web-export.md`: a smaller, faster-starting web build (the pack, a slim engine without 3D, two engine patches,
   the browser's frame, a first visit).
-- `references/godot-4-8.md`: what carries over from 4.7, what to check when moving, what is not measured yet.
+- The Markdown file `godot-4-8` in `references`: what carries over from 4.7, what to check when moving, what is not
+  measured yet.
 
 **The rule above all: a cheaper way must look and play the same.** A cut that changes the picture or the feel (fewer
 lights, softer shadows, lower resolution, enemies thinking less often, cheaper collision, fewer effects, a lower physics
@@ -179,7 +180,7 @@ General Godot advice, not measured on the project above: measure each on the use
   `max_fps` at the refresh rate.
 - On Windows, compare the ANGLE rendering driver (OpenGL over D3D11) with native OpenGL, several runs each. On the laptop
   above native OpenGL swung between 12 and 20 ms on the same build and ANGLE held 13.5 to 15. **First size the canvas item
-  buffer** (`references/techniques.md`, 2): too big a buffer cost ANGLE 7 ms a frame. Offer the switch with numbers, do not make
+  buffer** (the `techniques` file, 2): too big a buffer cost ANGLE 7 ms a frame. Offer the switch with numbers, do not make
   it unasked.
 
 ## 7. Proving it looks the same (never skip)
