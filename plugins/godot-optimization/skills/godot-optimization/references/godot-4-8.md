@@ -7,7 +7,7 @@ them in place, and the loading work was taken further there.
 
 - No script, scene or resource of that game had to change. Its test suite gave the same results, and its state stayed
   the same on three levels. The picture was nearly the same, at most 1,032 of 921,600 pixels different.
-- The source of the Compatibility 2D renderer was compared between 4.7.2 and 4.8. The canvas culling file has the same
+- The source of the Compatibility 2D renderer was compared between 4.7 (patch 2) and 4.8. The canvas culling file has the same
   text. The canvas renderer differs only in how global shader uniforms are passed. So the advice on batching, redraw keys,
   lights and the item buffer applies to both.
 - **Not measured**: the same level on 4.7 against 4.8. Do not promise a speed-up from the upgrade alone.
@@ -43,9 +43,10 @@ Measure each on your own game before relying on it.
 
 ## The slim web engine on 4.8
 
-- It needs the Emscripten version that release was built with: 6.0.12, where 4.7.2 used 4.0.11.
+- It needs the Emscripten version that release was built with: 6.0 patch 12, where Godot 4.7 patch 2 used 4.0
+  patch 11.
 - The patch that leaves the 3D shader uncompiled at start applies to 4.8 without changes.
 - The patch for the script compiler's lookups does not apply and has to be written again for 4.8.
-- The slow question in the browser's frame copy is still in Emscripten 6 (`web-export.md`, 5).
+- The slow question in the browser's frame copy is still in Emscripten 6 (the web export file, section 5).
 - A web template must match the editor's version exactly. Until a 4.8 one is built, use the official template or keep
   exporting the web build from 4.7.

@@ -17,12 +17,12 @@ Every cut in the table kept the picture and the play the same.
 | Long loading steps split or made cheaper | 42 frames over 150 ms | 7 | 4 |
 | Late pictures loaded behind the loading screen | worst frame in play 59 to 70 ms | 41 to 45 ms | 5 |
 | Patching a changed area instead of rebuilding it | 1.0 to 1.3 s | 0.03 to 0.09 s | 4 |
-| The start of a browser build, two engine patches | main thread held 18 to 27 s | 11 to 14 s | `web-export.md` |
-| A web frame without a wait for the GPU | 9 to 12 ms busy on the title | 5 to 6 ms | `web-export.md` |
+| The start of a browser build, two engine patches | main thread held 18 to 27 s | 11 to 14 s | the web export file |
+| A web frame without a wait for the GPU | 9 to 12 ms busy on the title | 5 to 6 ms | the web export file |
 
 ## 1. Drawing: fewer, fuller batches
 
-- Shapes redrawn every frame as four-point primitives; many kept shapes as one mesh (`recipes.md`, 1 and 2).
+- Shapes redrawn every frame as four-point primitives; many kept shapes as one mesh (recipes 1 and 2).
 - **One atlas for many small pictures drawn together.** Animated effects that each had a texture of their own were a
   draw call each: 337 calls to 109, and the busiest frames 29 to between 18 and 20.5 ms.
 - **Find what splits a batch.** Freeze a frame, hide each visible canvas item alone and read the draw calls. An item that
@@ -71,9 +71,9 @@ Every cut in the table kept the picture and the play the same.
   thrown away. The window's buffers were built twice.
 - **One pass over the map into a byte array.** A callable a tile, asking the map up to nine times, took 686 ms; a plain
   method over a grid read once took 99.
-- **Give a frame back between steps** so the loading animation moves (`recipes.md`, 6). Then list the stretches that still
+- **Give a frame back between steps** so the loading animation moves (recipe 6). Then list the stretches that still
   run longer than a slice, and split or cheapen those.
-- **Show a new level in parts** (`recipes.md`, 7). Its first frame otherwise has to prepare every texture and
+- **Show a new level in parts** (recipe 7). Its first frame otherwise has to prepare every texture and
   record every drawing at once.
 - **Work on worker threads** what is only arrays and images. Not on a web build without threads.
 - **Patch, do not rebuild.** When one part of a level changes, redo the changed box and what touches it, and compare the
@@ -86,7 +86,7 @@ Every cut in the table kept the picture and the play the same.
 
 - **Pictures first needed in the middle of a fight** (a drop, a rare enemy, an effect): list them per level
   and load them one a frame behind the loading screen.
-- **Video memory taken by the renderer itself** (`recipes.md`, 9). The first thing that reads the screen makes a copy of
+- **Video memory taken by the renderer itself** (recipe 9). The first thing that reads the screen makes a copy of
   the whole window with its smaller levels (21 MB at 2496 x 1664). Each canvas drawn takes a set of buffers, and the renderer adds
   more sets when the GPU falls behind, 1 to 2 ms each. Cause both behind the loading screen. The largest amount taken in
   one frame of play went from 5.9 to 0.4 MB.
