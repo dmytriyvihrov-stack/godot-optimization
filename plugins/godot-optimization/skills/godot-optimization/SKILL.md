@@ -11,7 +11,7 @@ description: >
   shader, slow scene, too many nodes, godot lag, web export too big, лаги, тормозит, оптимизация, производительность, фпс.
 ---
 
-# Godot performance optimization: faster, and the same picture
+# Godot 4 optimization: faster, and the same picture
 
 Learned on a real 2D project (Compatibility renderer, a laptop with an integrated AMD GPU, a 2496 x 1664 window), built on
 Godot 4.7 and since moved to 4.8 with the techniques inside the game in place (the slim web engine is not

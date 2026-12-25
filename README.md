@@ -1,4 +1,4 @@
-# Godot Performance Optimization: a Claude skill
+# Godot Optimization: a Claude skill
 
 **Keywords:** AI game development, game optimization, Godot 4 performance, Claude Code plugin, Claude skill, GDScript, FPS, draw calls, web export.
 

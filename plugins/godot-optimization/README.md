@@ -1,4 +1,4 @@
-# Godot Performance Optimization
+# Godot Optimization
 
 A skill that finds out why a Godot 4 game is slow and makes it faster without changing how it looks or plays. Claude checks
 the machine, measures, splits the frame until the cost has a name, cuts it, and proves that the picture stayed the same.
