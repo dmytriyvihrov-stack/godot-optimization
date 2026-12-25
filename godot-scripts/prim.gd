@@ -2,7 +2,7 @@ class_name Prim
 extends RefCounted
 ## Shapes drawn every frame as batched primitives (Godot 4, Compatibility renderer). There every draw_polygon,
 ## draw_colored_polygon, draw_circle, draw_arc and draw_polyline is a polygon of its own: GPU buffers made the frame it is
-## drawn and freed the frame after. Measured on a Vega 11 laptop, 200 such quads a frame cost 29 ms on OpenGL and 40 on
+## drawn and freed the frame after. Measured on a laptop with an integrated GPU, 200 such quads a frame cost 29 ms on OpenGL and 40 on
 ## ANGLE; the same quads as draw_primitive 1.8 and 2.2 ms. The shapes here are the same points cut into triangles and
 ## quads of at most four points (draw_primitive's limit), matching the engine's pixels.
 ##

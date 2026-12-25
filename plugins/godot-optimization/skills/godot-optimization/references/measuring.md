@@ -25,6 +25,21 @@ Read it like this:
 - **calls** is draw calls in the frame. Hundreds to low thousands in 2D usually means unbatched polygons or one
   material per unit.
 
+## What can fool the meter
+
+- **Two clock states.** An integrated GPU can run a whole run at half its speed. The same paused frame read 2.9 ms in one
+  run and 8.3 in the next. Compare GPU times only inside one run.
+- **Old and new inside one run.** Put both ways behind a temporary switch, flip it every second or two, file each frame
+  under its side, and run it once more with the sides swapped. The machine's noise falls on both alike.
+- **The meter's own cost.** A bot that plays the level is inside the tick you are timing (its path search can be the longest tick of the run). Time it apart and take it off. A stopwatch round a callback costs a few
+  microseconds a call, so a script with many instances reads high.
+- **The least of three runs, tick by tick**, when a fixed seed plays the same game each time: what lies above the least is
+  the machine.
+- **ANGLE has no GPU timer**: 0 there means no reading.
+- **The editor is not the export.** Reading a texture's image comes from memory in the editor and from the GPU in an
+  exported game. Run the benchmark from an exported build too.
+- **A warm-up you did not see**: if the title screen prepares effects, a run that skips the title pays for them in play.
+
 ## Splitting a frame
 
 1. Commit first. Then add a stopwatch round every `_process`, `_physics_process` and `_draw` you suspect:
@@ -83,6 +98,25 @@ the old picture, the new one and, if wanted, a path for a picture of the differe
 
 Snap the old build twice and diff those too: whatever differs there (particles, a random flicker) is noise; only
 differences outside it count.
+
+## Test the proof itself
+
+- **Always include a pair that must differ**, such as two different levels. One comparison tool read only the alpha
+  channel and called any two screenshots the same for almost three weeks. Every proof made with it had to be run again.
+- **One seed, one picture**: fix the clock and every random generator for the test. Watch for a flicker seeded by a
+  node's instance id, since one extra node anywhere changes it.
+- **The kept against the fresh**: pause after a drawn frame, throw away everything kept on a key, draw it all again and
+  compare. This finds a key that misses something.
+
+## Proving that the game plays the same
+
+- Print a hash of each room's state (positions, speeds) twice a second, and compare old and new over several seeds. Run the
+  old build against itself first: where it differs from itself, it proves nothing.
+- For a rewritten function, run the old and the new side by side in the game for a while and compare every answer.
+- For a map kept up to date in pieces, compare it with one built whole, each tick.
+- Two traps in GDScript: `Array(typed_array)` can be the same list and not a copy, so comparing with it later never
+  differs (use `duplicate()`). And on Windows `pow` can differ in its last digit between the main thread and a worker
+  thread, so generate both sides of a comparison on the same kind of thread.
 
 ## A benchmark log
 

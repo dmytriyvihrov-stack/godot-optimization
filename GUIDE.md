@@ -52,7 +52,10 @@ Do not guess. Guesses are usually wrong.
 - **Batches break** on a texture, material, blend mode or clip change. Use atlases, and share one material instead of
   one per unit.
 - **Cut huge drawings into screen-sized pieces.** Culling works per CanvasItem, so a level-sized `_draw` is never culled.
-- **Lights cost per pixel**, shadowed ones much more. Keep cull masks tight and merge occluders.
+- **Lights cost per pixel**, shadowed ones much more. Keep cull masks tight, use one outline a wall mass as the occluder
+  instead of one a tile, and cut lit layers into pieces of about 4 tiles.
+- **On Windows, compare ANGLE with native OpenGL**, several runs each, and size
+  `rendering/gl_compatibility/item_buffer_size` to your busiest frame. Too big a buffer cost ANGLE 7 ms a frame in our game.
 - **Never read the GPU during play** (`get_texture().get_image()` stalls). Keep a CPU copy instead.
 - **Bake what never changes** (floors, walls, decals) into textures or tile layers.
 
@@ -64,6 +67,9 @@ Do not guess. Guesses are usually wrong.
 - Look for work done twice before making it faster.
 - Keep physics at 60 Hz with physics interpolation on; use simple shapes and tight collision layers.
 - Do heavy loading during a loading screen; pool things that spawn in bursts (bullets, waves).
+- Give frames back between loading steps, and show a new level a few parts at a time.
+- Keep the `PackedScene`s you spawn from in memory, or each one is read and parsed again.
+- Every technique with its numbers, and what gave nothing: [techniques.md](plugins/godot-optimization/skills/godot-optimization/references/techniques.md).
 
 ## Step 6. Prove nothing changed
 
@@ -75,7 +81,9 @@ Do not guess. Guesses are usually wrong.
 
   Also compare the old build against itself: anything that differs there (particles, randomness) is noise.
 - **Single shapes:** draw the old call and the new one in two SubViewports and count the pixels that differ (see
-  `references/measuring.md`). It should be zero.
+  [measuring.md](plugins/godot-optimization/skills/godot-optimization/references/measuring.md)). It should be zero.
+
+- **Test the comparison itself** with two pictures that must differ.
 
 ## Step 7. Compare and keep it fast
 
@@ -89,8 +97,9 @@ Do not guess. Guesses are usually wrong.
 - Exclude folders the game never loads (concept art, references, tests) in every export preset's `exclude_filter`.
 - Measure the `.pck` by folder; one forgotten file is often a third of it.
 - For a 2D game, build a web export template without 3D (`disable_3d=yes`): our engine went from 10.1 to 8.7 MB on the
-  wire and the page loaded in 9 s instead of 21.
-- Details: `references/web-export.md`.
+  wire. Together with a smaller pack, the page loaded in 9 s instead of 21.
+- The build profile, two engine patches and a fix for the exported JavaScript are in `engine/`.
+- Details: [web-export.md](plugins/godot-optimization/skills/godot-optimization/references/web-export.md).
 
 More depth on every step: `plugins/godot-optimization/skills/godot-optimization/SKILL.md` (it is plain Markdown, readable
 without Claude).
@@ -114,12 +123,30 @@ On macOS: `pmset -g batt` and `top -l 1 -o cpu | head -20`. On Linux: `cat /sys/
 
 Try ANGLE instead of the OpenGL driver on Windows: add `--rendering-driver opengl3_angle`.
 
-Build a web export template without 3D, from Godot's source at your editor's exact tag, with the Emscripten version in
-that tag's `.github/workflows/web_builds.yml` (`EM_VERSION`):
+### Build the slim web engine
+
+Use Godot's source at your editor's exact tag and the Emscripten version in that tag's `.github/workflows/web_builds.yml`
+(`EM_VERSION`: 4.0.11 for 4.7.2, 6.0.12 for 4.8). Keep all of it outside your game's folder; the
+commands below expect Godot's source to be cloned inside this repository's folder. The first build takes about
+40 minutes.
 
 ```bash
-scons platform=web target=template_release threads=yes arch=wasm32 disable_3d=yes
+git clone --depth 1 -b 4.7.2-stable https://github.com/godotengine/godot.git
+cd godot
+git apply ../engine/scene_shader_lazy.patch
+git apply ../engine/gdscript_lookup.patch    # 4.7.2 only
+scons profile=../engine/slim_2d.py platform=web target=template_release threads=yes arch=wasm32
 ```
+
+The template is `bin/godot.web.template_release.wasm32.zip`: set it as the web preset's custom release template. After each
+export, mend the exported JavaScript:
+
+```bash
+python ../engine/web_glue.py path/to/export/index.js
+```
+
+Add `optimize=speed` to the `scons` line to try a build for speed. A profile alone cannot set it. In our game it was 2 MB
+bigger and no faster.
 
 Serve an exported web build with the headers a threaded build needs, from Godot's source folder:
 

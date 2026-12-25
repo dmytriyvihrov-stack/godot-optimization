@@ -1,0 +1,112 @@
+diff --git a/modules/gdscript/gdscript.cpp b/modules/gdscript/gdscript.cpp
+index f9f9567..64cfcc0 100644
+--- a/modules/gdscript/gdscript.cpp
++++ b/modules/gdscript/gdscript.cpp
+@@ -1122,7 +1122,7 @@ String GDScript::get_script_path() const {
+ }
+ 
+ Error GDScript::load_source_code(const String &p_path) {
+-	if (p_path.is_empty() || p_path.begins_with("gdscript://") || ResourceLoader::get_resource_type(p_path.get_slice("::", 0)) == "PackedScene") {
++	if (p_path.is_empty() || p_path.begins_with("gdscript://") || GDScriptAnalyzer::script_aware_resource_type(p_path.get_slice("::", 0)) == "PackedScene") {
+ 		return OK;
+ 	}
+ 
+diff --git a/modules/gdscript/gdscript_analyzer.cpp b/modules/gdscript/gdscript_analyzer.cpp
+index 1973bfe..1a03470 100644
+--- a/modules/gdscript/gdscript_analyzer.cpp
++++ b/modules/gdscript/gdscript_analyzer.cpp
+@@ -806,7 +806,7 @@ GDScriptParser::DataType GDScriptAnalyzer::resolve_datatype(GDScriptParser::Type
+ 		} else if (ProjectSettings::get_singleton()->has_autoload(first) && ProjectSettings::get_singleton()->get_autoload(first).is_singleton) {
+ 			const ProjectSettings::AutoloadInfo &autoload = ProjectSettings::get_singleton()->get_autoload(first);
+ 			String script_path;
+-			if (ResourceLoader::get_resource_type(autoload.path) == "PackedScene") {
++			if (script_aware_resource_type(autoload.path) == "PackedScene") {
+ 				// Try to get script from scene if possible.
+ 				if (GDScriptLanguage::get_singleton()->has_any_global_constant(autoload.name)) {
+ 					Variant constant = GDScriptLanguage::get_singleton()->get_any_global_constant(autoload.name);
+@@ -818,7 +818,7 @@ GDScriptParser::DataType GDScriptAnalyzer::resolve_datatype(GDScriptParser::Type
+ 						}
+ 					}
+ 				}
+-			} else if (ResourceLoader::get_resource_type(autoload.path) == "GDScript") {
++			} else if (script_aware_resource_type(autoload.path) == "GDScript") {
+ 				script_path = autoload.path;
+ 			}
+ 			if (script_path.is_empty()) {
+@@ -3895,6 +3895,19 @@ void GDScriptAnalyzer::reduce_get_node(GDScriptParser::GetNodeNode *p_get_node)
+ 	p_get_node->set_datatype(result);
+ }
+ 
++// ResourceLoader::get_resource_type asks every loader in turn, and on the way the binary loader
++// opens the file and the importer looks for its .import (in an export, each a miss in the pack and then on the disk). The
++// analyzer and the compiler ask it at every use of an autoload or a global class in an expression: thousands of times while
++// a game's scripts compile, about 2 s of a web start in one game. A .gd or .gdc path is GDScript's by its extension, the answer
++// ResourceFormatLoaderGDScript gives when the walk reaches it; any other path still asks the loaders.
++String GDScriptAnalyzer::script_aware_resource_type(const String &p_path) {
++	const String ext = p_path.get_extension().to_lower();
++	if (ext == "gd" || ext == "gdc") {
++		return "GDScript";
++	}
++	return ResourceLoader::get_resource_type(p_path);
++}
++
+ GDScriptParser::DataType GDScriptAnalyzer::make_global_class_meta_type(const StringName &p_class_name, const GDScriptParser::Node *p_source) {
+ 	GDScriptParser::DataType type;
+ 
+@@ -4585,7 +4598,7 @@ void GDScriptAnalyzer::reduce_identifier(GDScriptParser::IdentifierNode *p_ident
+ 			result.kind = GDScriptParser::DataType::NATIVE;
+ 			result.builtin_type = Variant::OBJECT;
+ 			result.native_type = SNAME("Node");
+-			if (ResourceLoader::get_resource_type(autoload.path) == "GDScript") {
++			if (script_aware_resource_type(autoload.path) == "GDScript") {
+ 				Ref<GDScriptParserRef> single_parser = parser->get_depended_parser_for(autoload.path);
+ 				if (single_parser.is_valid()) {
+ 					Error err = single_parser->raise_status(GDScriptParserRef::INHERITANCE_SOLVED);
+@@ -4593,7 +4606,7 @@ void GDScriptAnalyzer::reduce_identifier(GDScriptParser::IdentifierNode *p_ident
+ 						result = type_from_metatype(single_parser->get_parser()->head->get_datatype());
+ 					}
+ 				}
+-			} else if (ResourceLoader::get_resource_type(autoload.path) == "PackedScene") {
++			} else if (script_aware_resource_type(autoload.path) == "PackedScene") {
+ 				if (GDScriptLanguage::get_singleton()->has_any_global_constant(name)) {
+ 					Variant constant = GDScriptLanguage::get_singleton()->get_any_global_constant(name);
+ 					Node *node = Object::cast_to<Node>(constant);
+diff --git a/modules/gdscript/gdscript_analyzer.h b/modules/gdscript/gdscript_analyzer.h
+index dee19ff..0d49a28 100644
+--- a/modules/gdscript/gdscript_analyzer.h
++++ b/modules/gdscript/gdscript_analyzer.h
+@@ -165,6 +165,9 @@ class GDScriptAnalyzer {
+ #endif // DEBUG_ENABLED
+ 
+ public:
++	// A path's resource type without asking every loader when it is a script's.
++	static String script_aware_resource_type(const String &p_path);
++
+ 	Error resolve_inheritance();
+ 	Error resolve_interface();
+ 	Error resolve_body();
+diff --git a/modules/gdscript/gdscript_compiler.cpp b/modules/gdscript/gdscript_compiler.cpp
+index 563d1ac..501b92f 100644
+--- a/modules/gdscript/gdscript_compiler.cpp
++++ b/modules/gdscript/gdscript_compiler.cpp
+@@ -419,8 +419,9 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
+ 					if (GDScriptLanguage::get_singleton()->get_global_map().has(identifier)) {
+ 						// If it's an autoload singleton, we postpone to load it at runtime.
+ 						// This is so one autoload doesn't try to load another before it's compiled.
+-						HashMap<StringName, ProjectSettings::AutoloadInfo> autoloads(ProjectSettings::get_singleton()->get_autoload_list());
+-						if (autoloads.has(identifier) && autoloads[identifier].is_singleton) {
++						// Read the list in place, not a copy of it at every use of a global.
++						const HashMap<StringName, ProjectSettings::AutoloadInfo> &autoloads = ProjectSettings::get_singleton()->get_autoload_list();
++						if (autoloads.has(identifier) && autoloads.get(identifier).is_singleton) {
+ 							GDScriptCodeGenerator::Address global = codegen.add_temporary(_gdtype_from_datatype(in->get_datatype(), codegen.script));
+ 							int idx = GDScriptLanguage::get_singleton()->get_global_map()[identifier];
+ 							gen->write_store_global(global, idx);
+@@ -445,7 +446,7 @@ GDScriptCodeGenerator::Address GDScriptCompiler::_parse_expression(CodeGen &code
+ 							res = Ref<GDScript>(main_script);
+ 						} else {
+ 							String global_class_path = ScriptServer::get_global_class_path(identifier);
+-							if (ResourceLoader::get_resource_type(global_class_path) == "GDScript") {
++							if (GDScriptAnalyzer::script_aware_resource_type(global_class_path) == "GDScript") {
+ 								Error err = OK;
+ 								// Should not need to pass p_owner since analyzer will already have done it.
+ 								res = GDScriptCache::get_shallow_script(global_class_path, err);

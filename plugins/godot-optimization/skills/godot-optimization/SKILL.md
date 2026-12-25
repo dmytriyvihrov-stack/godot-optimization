@@ -2,29 +2,33 @@
 name: godot-optimization
 description: >
   Make a Godot 4 game faster without changing how it looks or plays, and keep it fast: check the machine, measure, split
-  until the cost has a name, cut it, prove the picture is pixel-identical, compare with the old build. Covers the
-  Compatibility (GLES3 / WebGL 2) renderer's 2D batching and draw calls (draw_polygon, draw_circle, draw_arc,
-  draw_polyline vs draw_primitive vs one ArrayMesh), redraw on change, culling, cell-by-cell loops, 2D lights and
-  shadows, GPU readback, GDScript hot paths, physics, loading hitches, V-Sync and frame pacing, benchmarks, and a smaller
-  web export. Use for any Godot speed work: low FPS, stutter or hitches, slow level loads, too many draw calls, a review
-  of code that draws or runs every frame, a slow web build. Triggers: godot performance, optimize godot, optimise, game
-  optimization, game development, AI game development, gamedev, FPS,
-  fps drops, stutter, hitch, frame time, draw calls, batching, vsync, slow web export, pck too big, лаги, тормозит,
-  оптимизация, производительность, фпс.
+  until the cost has a name, cut it, prove the picture is the same, compare with the old build. Covers the Compatibility
+  (GLES3 / WebGL 2) renderer's 2D batching and draw calls, redraw on change, culling, 2D lights and shadows, ANGLE vs
+  OpenGL on Windows, GDScript hot paths, physics, level loading, hitches, V-Sync, benchmarks, a smaller web export, a slim
+  engine build, and moving from Godot 4.7 to 4.8. Use for any Godot speed work: low FPS, stutter, slow level loads, too
+  many draw calls, a review of code that draws or runs every frame, a slow web build. Triggers: godot performance,
+  optimize godot, game optimization, game development, AI game development, gamedev, fps drops, stutter, hitch, frame time,
+  draw calls, batching, vsync, ANGLE, slow web export, pck too big, godot 4.8, лаги, тормозит, оптимизация,
+  производительность, фпс.
 ---
 
 # Godot 4 optimization: faster, and the same picture
 
-Learned on a shipped-to-testers Godot 4.7 2D action roguelite (Compatibility renderer for the web export, an AMD Vega 11
-laptop at 2496 x 1664, hundreds of enemies and effects): the heaviest level went from 38 to 19.5 ms a frame, the worst
-frames from 120 to 170 ms down to 35 to 45, levels loaded 0.4 to 1 s sooner, the web build's load on itch from 21 s
-to 9 s. Every cut was proven pixel-identical. Then checked against Godot's engine source and docs and against how
+Learned on a real 2D project (Compatibility renderer, a laptop with an integrated AMD GPU, a 2496 x 1664 window), built on
+Godot 4.7 and since moved to 4.8 with the techniques inside the game in place
+(the slim web engine is not built there yet). The heaviest level went from
+38 to 19.5 ms a frame, a level's first load from 4.1 to 2.8 s, and the web build's load on itch from 21 s to 9 s, with the
+same picture. Then checked against Godot's engine source and docs and against how
 shipped games stayed fast (Halls of Torment, Cassette Beasts, Vampire Survivors, Noita, Factorio).
 
 Files beside this one:
+- `references/techniques.md`: **every technique by how much it gave**, with numbers, and what was tried and gave nothing.
+  Read it before choosing what to try.
 - `references/recipes.md`: code for the techniques that paid most.
 - `references/measuring.md`: the frame meter, splitting a frame, the proof harness, a benchmark log.
-- `references/web-export.md`: a smaller, faster-loading web build (what is in the pack, a slim engine without 3D).
+- `references/web-export.md`: a smaller, faster-starting web build (the pack, a slim engine without 3D, two engine patches,
+  the browser's frame, a first visit).
+- `references/godot-4-8.md`: what carries over from 4.7, what to check when moving, what is not measured yet.
 - `references/scripts.md`: four GDScript files as code to save into a project: `prim.gd` and `tri_batch.gd` (drop-in
   batched drawing helpers), `frame_meter.gd` (a frame meter to adapt), `img_diff.gd` (two screenshots pixel against pixel).
 
@@ -55,7 +59,7 @@ run of a session, and again when a run looks off:
 
 ## 2. Finding the cost: split until it has a name
 
-Never optimise by guessing. On the game this was learned on, the guesses (decals, shader compiles, physics, a fog layer)
+Never optimise by guessing. On the project this was learned on, the guesses (shader compiles, physics, one big layer)
 were wrong every time; splitting found polygons, draw calls, a view built twice per level, and per-cell loops.
 
 1. **A frame meter** (`frame_meter.gd` in `references/scripts.md`, details in `references/measuring.md`): the real game on a fixed level
@@ -98,8 +102,9 @@ were wrong every time; splitting found polygons, draw calls, a view built twice 
 - **No GPU readback during play**: `Texture2D.get_image()` and `viewport.get_texture().get_image()` stall the pipeline.
   Keep a CPU copy when you make the texture; import a sheet you read pixels from as an Image.
 - **Lights are per pixel**: each light, more so a shadowed one with PCF, costs every pixel it touches, and a shadowed
-  light redraws every occluder in range four times a frame. Keep `item_cull_mask` and occluder masks tight, merge
-  occluders.
+  light redraws every occluder in range four times a frame. Keep `item_cull_mask` and occluder masks tight, use one
+  outline a wall mass as the occluder and not one a tile, and cut lit layers into pieces of about 4 tiles.
+- **An empty full-screen effect is still drawn**: hide it until it shows something.
 - **Bake what does not change** (floors, walls, decals) into textures or tile layers once; animate only what moves.
 - **Pre-warm first-time costs** during loading or on the title screen (bake effect frames, load the sheets a level needs).
 
@@ -112,6 +117,7 @@ were wrong every time; splitting found polygons, draw calls, a view built twice 
   Dictionaries per entity per frame, no lambda called per tile; read a string row once and compare `unicode_at` codes.
 - Throttle what nobody needs every frame (an interval in data); spread heavy passes over several frames.
 - **Look for work done twice before making it faster** (a level view built by two callers cost 0.4 to 1 s a level).
+- A rule that puts far enemies to sleep must leave awake those chasing the player.
 - Native code (C++ / GDExtension) only for one proven hot spot, as Halls of Torment and Cassette Beasts did.
 
 ## 5. Physics, loading, pacing
@@ -121,13 +127,17 @@ were wrong every time; splitting found polygons, draw calls, a view built twice 
   cell shapes per physics quadrant.
 - Loading holds the main thread, and a loading animation freezes for every second of it. Time each step of a level's
   load; what comes in bursts (a wave, bullets) is made ahead and pooled; `ResourceLoader.load_threaded_request` for big
-  resources (not on a single-threaded web build).
+  resources (not on a single-threaded web build). Give frames back between steps, show a new level's parts a few at a time,
+  and load behind the loading screen the pictures a fight will ask for (`references/recipes.md`, 6 to 9).
+- More than one physics tick a frame in the log means the tick is too slow, not the drawing.
 - **V-Sync** (`DisplayServer.window_set_vsync_mode`; Compatibility has only enabled or disabled): with it on, a frame
   that misses one refresh (16.7 ms at 60 Hz) waits for the next and shows at 33 ms. A game averaging 12 ms with a p95 of
   20 reads as 30 to 40 fps. To hold 60, the **p95 and the hitches** must fall under 16.7 ms, not the average. Off, cap
   with `Engine.max_fps` at the refresh rate.
-- On Windows, the ANGLE rendering driver (OpenGL over D3D11) can remove OpenGL driver stalls at some average cost:
-  measure both, offer, do not switch the default unasked.
+- On Windows, compare the ANGLE rendering driver (OpenGL over D3D11) with native OpenGL, several runs each. On the laptop
+  above native OpenGL swung between 12 and 20 ms on the same build and ANGLE held 13.5 to 15. **First size the canvas item
+  buffer** (`references/techniques.md`, 2): too big a buffer cost ANGLE 7 ms a frame. Offer the switch with numbers, do not make
+  it unasked.
 
 ## 6. Proving it looks the same (never skip)
 
@@ -138,6 +148,7 @@ were wrong every time; splitting found polygons, draw calls, a view built twice 
   (`img_diff.gd` in `references/scripts.md`). Diff the old build against itself too: animated parts differ run to run, and only differences
   outside that area count.
 - **Logic**: the same outputs over many cases (a byte-for-byte comparison, many seeds).
+- **Test the proof**: give the comparison a pair that must differ. One tool called every two screenshots the same for weeks.
 - The proof catches real bugs: a row-run rewrite once used -1 as "no run" and lost every run at negative cell indices.
 
 ## 7. Keeping it fast

@@ -1,0 +1,17 @@
+diff --git a/drivers/gles3/rasterizer_scene_gles3.cpp b/drivers/gles3/rasterizer_scene_gles3.cpp
+--- a/drivers/gles3/rasterizer_scene_gles3.cpp
++++ b/drivers/gles3/rasterizer_scene_gles3.cpp
+@@ -4615,7 +4615,13 @@
+ 		}
+ 		material_storage->shaders.scene_shader.initialize(global_defines);
+ 		scene_globals.shader_default_version = material_storage->shaders.scene_shader.version_create();
++#ifndef _3D_DISABLED
++		// This bind only compiles every variant of the 3D scene shader ahead, so the first 3D
++		// draw has no hitch. In a browser on Windows (ANGLE over D3D) that took about 11 s in one game,
++		// and a page has no shader cache: every visit pays it, before the first frame. With 3D built out nothing ever
++		// draws 3D; if anything did, the version compiles on its first bind (ShaderGLES3::_version_bind_shader).
+ 		material_storage->shaders.scene_shader.version_bind_shader(scene_globals.shader_default_version, SceneShaderGLES3::MODE_COLOR);
++#endif
+ 	}
+
+ 	{

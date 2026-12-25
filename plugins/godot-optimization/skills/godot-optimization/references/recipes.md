@@ -1,6 +1,6 @@
 # Recipes (Godot 4, GDScript, Compatibility renderer)
 
-Each one was proven pixel-identical to what it replaces (see SKILL.md section 6 and `measuring.md`). Full working
+Each drawing recipe was proven pixel-identical to what it replaces (see SKILL.md section 6 and `measuring.md`). Full working
 versions of the first two are in `scripts.md` (`prim.gd`, `tri_batch.gd`).
 
 ## 1. Per-frame shapes as four-point primitives
@@ -58,7 +58,8 @@ func flush() -> void:   # also call before any texture draw, to keep the order
 ```
 
 Route the drawing helpers through it with a static "current batch" checked in each helper, so the same helpers still
-draw directly where they are used live.
+draw directly where they are used live. Make a new `TriBatch` in each `_draw`: one reused across redraws keeps every mesh
+it ever drew.
 
 ## 3. Redraw on change
 
@@ -95,3 +96,110 @@ A `extends SceneTree` script: for each case make two SubViewports (transparent, 
 `draw` calls the old or the new function; wait a few frames and `RenderingServer.frame_post_draw`; read both textures
 back; count pixels whose max channel differs by more than 2/255. Print `SAME <case> <drawn> <differ> <worst>`. Run
 windowed with the dummy audio driver, never headless.
+
+## 6. A long load in slices
+
+A step of the load asks for a frame back once it has held the thread long enough. Off, it never waits, so tools and tests
+can call the same functions as plain code.
+
+```gdscript
+class_name LoadSlice
+
+const SLICE_MS: int = 90
+static var on: bool = false
+static var _from: int = 0
+
+static func begin() -> void:
+	on = true
+	_from = Time.get_ticks_msec()
+
+static func end() -> void:
+	on = false
+
+static func tick() -> void:
+	if not on or Time.get_ticks_msec() - _from < SLICE_MS:
+		return
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	_from = Time.get_ticks_msec()
+```
+
+Call `await LoadSlice.tick()` between steps and every few rows of a long loop. Nothing of the level may run meanwhile: keep
+it hidden with its processing off until the end. While working on it, print every stretch between two ticks over 15 ms.
+
+## 7. A level's first draw in parts
+
+```gdscript
+func show_in_parts(level: CanvasItem, first: int = 8, slice_ms: float = 90.0) -> void:
+	var parts: Array[CanvasItem] = []
+	for c: Node in level.get_children():
+		var item: CanvasItem = c as CanvasItem
+		if item != null and item.visible:
+			item.visible = false
+			parts.append(item)
+	level.visible = true
+	var count: int = first
+	var i: int = 0
+	while i < parts.size():
+		var from: int = Time.get_ticks_usec()
+		for j: int in range(i, mini(parts.size(), i + count)):
+			if is_instance_valid(parts[j]):
+				parts[j].visible = true
+		i += count
+		await get_tree().process_frame
+		var ms: float = (Time.get_ticks_usec() - from) / 1000.0
+		if ms < slice_ms * 0.5:
+			count *= 2
+		elif ms > slice_ms:
+			count = maxi(1, count >> 1)
+```
+
+Only what was shown is hidden and shown again. Do it behind the loading screen.
+
+## 8. Scenes held, not read again
+
+```gdscript
+static var _held: Dictionary = {}
+
+static func scene(path: String) -> PackedScene:
+	if not _held.has(path):
+		_held[path] = load(path)
+	return _held[path]
+```
+
+A `load()` whose result nobody keeps is freed after the instance is made, so the next one reads and parses the file again.
+Shapes and materials inside a scene are shared by its instances: duplicate one before changing it.
+
+## 9. The renderer's own video memory, taken early
+
+Add this node behind the loading screen; it removes itself after three frames. Windowed runs only.
+
+```gdscript
+class_name MemoryWarm extends Node
+
+var _left: int = 3
+
+func _init(canvases: int = 24) -> void:
+	var layer: CanvasLayer = CanvasLayer.new()   # the copy of the screen, asked for by one pixel
+	var copy: BackBufferCopy = BackBufferCopy.new()
+	copy.copy_mode = BackBufferCopy.COPY_MODE_RECT
+	copy.rect = Rect2(0.0, 0.0, 1.0, 1.0)
+	layer.add_child(copy)
+	add_child(layer)
+	for i: int in canvases:                      # one set of canvas buffers each
+		var view: SubViewport = SubViewport.new()
+		view.size = Vector2i(2, 2)
+		view.disable_3d = true
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		add_child(view)
+
+func _process(_dt: float) -> void:
+	_left -= 1
+	if _left < 0:
+		queue_free()
+```
+
+- The copy lasts until the window changes size: ask for it again after that. Skip it if nothing in the game reads the screen.
+- One set of buffers is the item buffer setting times 128 bytes: 1 MB at 8192, 8 MB at 65536. Three frames' worth is
+  enough: three times the canvases the game draws, less the ones the window draws itself. With a big buffer, leave the
+  canvases out.
+- Prove it helped: log the texture and buffer memory a frame before and after, in play.

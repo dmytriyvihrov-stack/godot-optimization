@@ -6,18 +6,32 @@ A [Claude](https://claude.com) skill that makes a **Godot 4** game faster **with
 Claude checks the machine, measures, splits the frame until the cost has a name, cuts it, proves the new picture is
 pixel-identical to the old one, and compares old and new builds before anything ships.
 
-Learned on a real Godot 4.7 2D action game with hundreds of enemies and effects, using the Compatibility renderer for
-the web export:
+Learned on a real 2D project on the Compatibility renderer. The work was done on Godot 4.7, then moved to **Godot 4.8** and
+taken further there:
 
 | | before | after |
 |---|---|---|
 | heaviest level, average frame | 38 ms | 19.5 ms |
 | worst frames | 120 to 170 ms | 35 to 45 ms |
 | draw calls on that level | 2287 | 112 |
+| level load | 4.1 s | 2.8 s |
 | web build load on itch.io | 21 s | 9 s |
 
-Every cut was proven pixel-identical. The rules were then checked against Godot's engine source and docs and against
+The picture and the play stayed the same. The rules were then checked against Godot's engine source and docs and against
 how shipped games stayed fast (Halls of Torment, Cassette Beasts, Vampire Survivors, Noita, Factorio).
+
+## What's new in 1.1.0
+
+| | before | after |
+|---|---|---|
+| Shapes drawn as batches: the heaviest level's frame | 38 ms | 19.5 ms |
+| A canvas buffer sized for ANGLE on Windows: a busy level's frame | 22 to 25 ms | 15 to 17 ms |
+| Lights and shadows made cheaper, the same look: a dark level's frame | 45 to 55 ms | 28 to 35 ms |
+| Level loading with nothing done twice | 4.1 s | 2.8 s |
+| Web start with two engine patches: the page is held | 18 to 27 s | 11 to 14 s |
+
+The first row was in 1.0 already. The rest is new, along with a list of what gave nothing, build files for a slim web engine,
+and notes on moving from Godot 4.7 to 4.8. All changes: [CHANGELOG](plugins/godot-optimization/CHANGELOG.md).
 
 **Not using Claude?** The same method as a step-by-step checklist: [GUIDE.md](GUIDE.md).
 
@@ -30,11 +44,15 @@ how shipped games stayed fast (Halls of Torment, Cassette Beasts, Vampire Surviv
   `draw_polyline` are a draw call each, when to use `draw_primitive`, when to use one `ArrayMesh`, what breaks
   batching, redrawing only on change, culling, cell-by-cell loops, lights and shadows, GPU readback.
 - **GDScript hot paths**: typing, packed arrays, allocation, spatial lookups, work done twice.
-- **Physics, loading and frame pacing**: physics interpolation, loading hitches, V-Sync and why the p95 matters more
-  than the average, ANGLE on Windows.
+- **Loading and hitches**: a load in slices, a level's first draw in parts, video memory taken before the fight.
+- **ANGLE or OpenGL on Windows**: how to compare them, and the buffer size that decides it.
+- **Physics and frame pacing**: physics interpolation, V-Sync and why the p95 matters more than the average.
 - **Proving it looks the same**: shape-against-shape SubViewport diffs and whole-screen diffs.
 - **Keeping it fast**: a benchmark log and a performance guideline in the repo.
-- **Web export size**: what is really in the `.pck`, excluding folders, a slim engine build without 3D.
+- **Web export**: what is really in the `.pck`, a slim engine build without 3D, two engine patches for a faster start
+  ([engine/](engine/)).
+- **Godot 4.8**: what carries over from 4.7, what to check when moving.
+- **What gave nothing**, so you do not have to try it.
 
 Included scripts (`godot-scripts/`; the skill carries the same code in `references/scripts.md`):
 
@@ -105,7 +123,7 @@ choice to you.
 
 ## Requirements
 
-Godot 4.x (written against 4.7; most of it applies from 4.2). The drawing advice is about the Compatibility renderer
+Godot 4.x (written on 4.7, checked against 4.8; most of it applies from 4.2). The drawing advice is about the Compatibility renderer
 (OpenGL / WebGL 2); the measuring, scripting, physics and loading parts apply to every renderer.
 
 ## Privacy

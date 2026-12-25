@@ -1,0 +1,51 @@
+# Godot 4.8: what carries over from 4.7
+
+The techniques in this skill were found and proven on Godot 4.7. The game they come from then moved to 4.8 with all of
+them in place, and the loading work was taken further there.
+
+## What was checked
+
+- No script, scene or resource of that game had to change. Its test suite gave the same results, and its state stayed
+  the same on three levels. The picture was nearly the same, at most 1,032 of 921,600 pixels different.
+- The source of the Compatibility 2D renderer was compared between 4.7.2 and 4.8. The canvas culling file has the same
+  text. The canvas renderer differs only in how global shader uniforms are passed. So the advice on batching, redraw keys,
+  lights and the item buffer applies to both.
+- **Not measured**: the same level on 4.7 against 4.8. Do not promise a speed-up from the upgrade alone.
+- **Not built yet**: a slim web engine on 4.8. What is known about it is below.
+
+## Before moving a game
+
+1. Finish and commit open work, then take the baseline on 4.7: benchmark lines, screenshots of fixed frames, a log of the
+   game's state.
+2. Open the project in 4.8 on a copy. Import files gain new keys, so expect many changed files that mean nothing: commit
+   them on their own.
+3. Run the same benchmark, screenshots and state log, and compare.
+4. Install the 4.8 export templates and test an exported build as well as the editor.
+
+## What can catch a game out
+
+- **Alt+Enter toggles fullscreen by default.** If the game has its own shortcut, both fire. The project setting is
+  `display/window/size/enable_toggle_fullscreen_shortcut`.
+- **Menu focus with a gamepad or keyboard**: in one game the neighbour picked between equally near buttons changed. Walk
+  every menu with the arrow keys, and set the focus neighbours by hand where it matters.
+- **A custom engine build**: the tile map code is a module of its own in 4.8. A build profile that switches off
+  everything it does not know will remove it.
+
+## Worth trying on 4.8, not measured here
+
+From the release notes:
+- Physics queries that write into a result object you keep, instead of making a new dictionary for each ray. This matters
+  to a game that casts hundreds of rays a frame.
+- Removing many child nodes from one parent is much faster.
+- Reading and writing object properties is faster.
+
+Measure each on your own game before relying on it.
+
+## The slim web engine on 4.8
+
+- It needs the Emscripten version that release was built with: 6.0.12, where 4.7.2 used 4.0.11.
+- The patch that leaves the 3D shader uncompiled at start applies to 4.8 without changes.
+- The patch for the script compiler's lookups does not apply and has to be written again for 4.8.
+- The slow question in the browser's frame copy is still in Emscripten 6 (`web-export.md`, 5).
+- A web template must match the editor's version exactly. Until a 4.8 one is built, use the official template or keep
+  exporting the web build from 4.7.

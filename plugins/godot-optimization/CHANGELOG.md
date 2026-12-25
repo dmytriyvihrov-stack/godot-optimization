@@ -1,0 +1,21 @@
+# Changelog
+
+## 1.1.0
+
+New:
+- `techniques.md`: every technique by how much it gave, with numbers, and a list of what was tried and gave nothing.
+- `godot-4-8.md`: what carries over from Godot 4.7, what to check when moving, what is not measured yet.
+- ANGLE and native OpenGL on Windows: how to compare them, and how to size the canvas item buffer.
+- Level loading: a load in slices, a first draw in parts, scenes held in memory, video memory taken before play.
+- Lights and shadows: casters as outlines, lit layers in small pieces.
+- Web: two engine patches for a faster start, a frame that does not wait for the GPU, a first visit without freezes.
+- Measuring: what can fool the meter, how to test the proof itself, how to prove that the game plays the same.
+
+Changed:
+- The advice on ANGLE. It was "measure and offer". It now also says to size the buffer first, because a buffer that is too
+  big makes ANGLE look slow.
+
+## 1.0
+
+The first release: finding the cost of a frame, 2D batching, redraw on change, GDScript hot paths, loading, V-Sync, proofs
+and a smaller web export.
