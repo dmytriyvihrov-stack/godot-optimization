@@ -1,109 +1,97 @@
-# Recipes, in words
+# Recipes (Godot 4, GDScript, Compatibility renderer)
 
-Each recipe says what to build and which details matter. Write the GDScript for the user's own project from it: typed, small,
-and proven with the comparison in `measuring.md`. Each drawing recipe was proven pixel-identical to what it replaces.
+Each one was proven pixel-identical to what it replaces (see SKILL.md section 6 and `measuring.md`). Full working
+versions of the first two are in `scripts.md` (`prim.gd`, `tri_batch.gd`).
 
-## 1. Shapes redrawn every frame, as four-point primitives
+## 1. Per-frame shapes as four-point primitives
 
-Write static helpers that take a canvas item, the points and the colours, and call `draw_primitive` in place of the engine's
-shape calls.
+```gdscript
+## A quad or triangle with a colour a point, cut 0-1-3 / 1-2-3 as draw_polygon cuts it. Every primitive has four points
+## (a batch breaks when the point count changes), so a triangle repeats its last point.
+static func quad(ci: CanvasItem, pts: PackedVector2Array, cols: PackedColorArray) -> void:
+	var none: PackedVector2Array = PackedVector2Array()
+	if pts.size() == 3:
+		ci.draw_primitive(PackedVector2Array([pts[0], pts[1], pts[2], pts[2]]), PackedColorArray([cols[0], cols[1], cols[2], cols[2]]), none)
+		return
+	ci.draw_primitive(PackedVector2Array([pts[0], pts[1], pts[3], pts[3]]), PackedColorArray([cols[0], cols[1], cols[3], cols[3]]), none)
+	ci.draw_primitive(PackedVector2Array([pts[1], pts[2], pts[3], pts[3]]), PackedColorArray([cols[1], cols[2], cols[3], cols[3]]), none)
 
-- Give **every** primitive four points, because a batch breaks when the point count changes. A triangle repeats its last
-  point.
-- **A quad with a colour a point**: two primitives, cut the way `draw_polygon` cuts it. The first has corners 0, 1, 3, 3 and
-  the second 1, 2, 3, 3, each with the colours of those corners. Texture coordinates stay an empty array.
-- **Any simple polygon in one colour**: ask `Geometry2D` for `triangulate_polygon` and draw one primitive a triangle. When
-  the engine cannot triangulate the shape, draw nothing, as the engine does.
-- **A disc**: 64 points on the circle starting at angle 0, drawn as a fan off the first point. This matches `draw_circle`.
-- **An arc**: clamp the span to one full turn either way, spread the asked number of points evenly from the start angle to
-  the end angle, both ends included, then draw a polyline through them.
-- **A thick polyline**: each segment has a normal. At an inner point add the normals of the two segments and normalise the
-  sum: that is the joint's direction. Its length is half the width divided by the cosine of the angle between that
-  direction and the previous segment's normal, and the divisor is never less than one third, so a joint reaches at most
-  three half-widths.
-  A segment's normal is what `orthogonal()` gives for its direction. A point's left corner is the point plus its offset,
-  and its right corner is the point minus it. Draw one four-point primitive a segment, with corners in the order right,
-  next right, next left, left: that splits it along the same diagonal as the engine.
-  - The two ends are pushed out along their own segment's normal. If the first and the last point are approximately equal,
-    the line is closed: then both ends are joints between the last segment and the first. An arc of a full turn is such a
-    line.
-  - When the line turns straight back, the two normals cancel out: use the next segment's normal at half the width.
-  - A segment of no length takes the direction of the one before it.
-  - When the width is negative, the line is a thin one: use `draw_line` a segment.
+## Any simple polygon in one colour: the engine's triangulation, a primitive a triangle.
+static func poly(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
+	var idx: PackedInt32Array = Geometry2D.triangulate_polygon(pts)
+	var c4: PackedColorArray = PackedColorArray([col, col, col, col])
+	for k: int in range(0, idx.size(), 3):
+		ci.draw_primitive(PackedVector2Array([pts[idx[k]], pts[idx[k + 1]], pts[idx[k + 2]], pts[idx[k + 2]]]), c4, PackedVector2Array())
+```
 
-## 2. A kept drawing of many shapes, as one mesh
+- draw_circle: 64 points from angle 0, `at + Vector2(cos(TAU*k/64), sin(TAU*k/64)) * r`, as a fan off point 0.
+- draw_arc: `points` points, `theta = (i / (points - 1.0)) * clamp(a1 - a0, -TAU, TAU) + a0`, then the polyline.
+- thick draw_polyline: at each inner point `m = (n_prev + n_next).normalized()`, offset `m * (w/2) / max(0.1, m.dot(n_prev))`;
+  end points offset by their segment's normal; a quad `[l0, r0, r1, l1]` a segment. Thin (width < 0): `draw_line` a segment.
 
-Write a small `RefCounted` class that collects triangles and draws them at once.
+## 2. A kept drawing of many shapes as one mesh
 
-- It holds packed arrays of vertices, colours and indices. Adding a polygon triangulates it, appends its points and colours,
-  and appends its indices raised by the number of vertices already there. A disc is not triangulated: add its 64 points and
-  join them as a fan off the first one, as `draw_circle` does.
-- Flushing builds one `ArrayMesh` from those arrays (triangles, with the vertex, colour and index slots filled), draws it
-  with a single `draw_mesh`, and empties the arrays.
-- **Flush before any texture or text is drawn**, so the order on screen stays the same, and once at the end.
-- **Keep the mesh alive.** The canvas item holds only its id. The collector keeps its meshes in an array of its own and sets
-  that array as the canvas item's metadata, in place of the one from the previous draw. Without it the drawing disappears.
-- Make a new collector in each `_draw`. One reused across redraws keeps every mesh it ever drew.
-- To move old helpers over, give them a static "current collector". When one is set, a helper adds to it; when none is set,
-  the helper draws directly.
+```gdscript
+class_name TriBatch extends RefCounted
+var ci: CanvasItem
+var _v := PackedVector2Array(); var _c := PackedColorArray(); var _i := PackedInt32Array()
+var _kept: Array[ArrayMesh] = []
+
+func _init(on: CanvasItem) -> void: ci = on
+
+func poly(pts: PackedVector2Array, col: Color) -> void:
+	var idx: PackedInt32Array = Geometry2D.triangulate_polygon(pts)
+	if idx.is_empty(): return
+	var base: int = _v.size()
+	_v.append_array(pts)
+	for k: int in pts.size(): _c.append(col)
+	for j: int in idx: _i.append(base + j)
+
+func flush() -> void:   # also call before any texture draw, to keep the order
+	if _i.is_empty(): return
+	var a: Array = []; a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = _v; a[Mesh.ARRAY_COLOR] = _c; a[Mesh.ARRAY_INDEX] = _i
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	ci.draw_mesh(m, null)
+	_kept.append(m); ci.set_meta(&"tri_meshes", _kept)   # the canvas holds only the RID: keep the mesh alive
+	_v = PackedVector2Array(); _c = PackedColorArray(); _i = PackedInt32Array()
+```
+
+Route the drawing helpers through it with a static "current batch" checked in each helper, so the same helpers still
+draw directly where they are used live.
 
 ## 3. Redraw on change
 
-- Build a small integer key from everything the drawing shows: the animation frame (time multiplied by the picture's own
-  frame rate, plus the item's own phase, rounded down), plus a flag for each state such as broken or lit, each in digits of its own.
-- In `_process`, leave at once when the item is off screen. Otherwise compute the key, and call `queue_redraw` only when it
-  differs from the last one.
-- The key must cost less than the drawing it saves. Count how many redraws it spares before keeping it.
+```gdscript
+var _key: int = -1
+func _process(_dt: float) -> void:
+	if not on_screen(): return
+	var k: int = floori(time * FPS + phase) * 4 + (2 if broken else 0) + (1 if lit else 0)
+	if k != _key:
+		_key = k
+		queue_redraw()
+```
 
-## 4. Cells inside a shape: box, the same test, runs of a row
+## 4. Cells in a sector: box, unchanged test, row runs
 
-For effects drawn in pixel cells, such as a cone or a ring:
+```gdscript
+# box of the sector: origin, both edge directions at r0 and r1, and each axis angle inside the span; one cell of margin
+var run: int = 0
+var in_run: bool = false          # never a sentinel like -1: cell indices go negative
+for j: int in range(j0, j1 + 1):
+	in_run = false
+	for i: int in range(i0, i1 + 2):
+		var on: bool = i <= i1 and cell_test(i, j)    # the original per-cell test, word for word
+		if on and not in_run:
+			run = i; in_run = true
+		elif not on and in_run:
+			ci.draw_rect(Rect2((o + Vector2(run, j)) * px, Vector2(px * (i - run), px)), col)
+			in_run = false
+```
 
-- Work out the bounding box first. For a sector that is its origin, both edge directions at the inner and outer radius, and
-  every axis direction that falls inside the span. Add one cell of margin.
-- Test only the cells in that box, and keep the original test for a cell word for word.
-- Along each row, remember where a run of filled cells began, and draw one rect when it ends. Go one cell past the box so
-  that the last run closes.
-- Keep "inside a run" as a separate boolean. A special value such as -1 is a trap, because cell indices can be negative.
+## 5. The proof harness
 
-## 5. Two ways of drawing, compared
-
-See "The pixel proof for a drawing change" in `measuring.md`.
-
-## 6. A long load in slices
-
-- Write a class with static state: a switch, a start time and one method that every loading step calls and awaits.
-- With the switch off, the method returns at once, so tools and tests can use the same loading functions as plain code.
-- With it on, the method compares the clock with the start time. Under about 90 ms it returns at once. Over that, it awaits
-  the scene tree's `process_frame` signal and starts the clock again.
-- Call it between the steps of a load and every few rows of a long loop.
-- Nothing in the level may run meanwhile: keep it hidden, with its processing off, until the load is done.
-- While working on it, print every stretch between two calls that is longer than 15 ms. Those are the next ones to split.
-
-## 7. A level's first draw in parts
-
-- Behind the loading screen, hide the level's visible children and remember them, then make the level itself visible.
-- Show the first eight, wait one frame, and measure how long that frame took.
-- If it took under half of the slice (about 90 ms), double the number for the next frame. If it took longer than the slice,
-  halve it, but never go below one.
-- Continue until all are shown. Check that each child still exists before touching it, and leave alone the children that
-  were hidden to begin with.
-
-## 8. Scenes held, not read again
-
-- A scene that is loaded, used once and not kept is freed. The next use reads and parses the file again.
-- Keep a static dictionary from path to `PackedScene`, and load a path only the first time.
-- Shapes and materials inside a scene are shared by its instances: duplicate one before changing it.
-
-## 9. The renderer's own video memory, taken early
-
-Make a node that is added behind the loading screen and frees itself after three frames. It does two things:
-
-- **It asks for the copy of the screen.** A canvas layer with one `BackBufferCopy` in rect mode, one pixel in size, is enough
-  to make the renderer create it. The copy lasts until the window changes size, so ask again after that. Skip this when
-  nothing in the game reads the screen.
-- **It takes canvas buffers.** Each small `SubViewport` (2 by 2 pixels, 3D off, updated once) takes one set. Three times the
-  canvases the game draws, less the ones the window draws itself, is enough (24 was right for one game).
-
-One set takes the item buffer setting times 128 bytes: 1 MB at 8192, 8 MB at 65536. With a big buffer, leave the canvases
-out. It helps only in a windowed run. Prove it: log the texture and buffer memory a frame before and after, in play.
+A `extends SceneTree` script: for each case make two SubViewports (transparent, UPDATE_ALWAYS) each with a Node2D whose
+`draw` calls the old or the new function; wait a few frames and `RenderingServer.frame_post_draw`; read both textures
+back; count pixels whose max channel differs by more than 2/255. Print `SAME <case> <drawn> <differ> <worst>`. Run
+windowed with the dummy audio driver, never headless.
