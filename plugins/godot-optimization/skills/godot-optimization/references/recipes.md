@@ -18,8 +18,9 @@ shape calls.
 - **An arc**: clamp the span to one full turn either way, spread the asked number of points evenly from the start angle to
   the end angle, both ends included, then draw a polyline through them.
 - **A thick polyline**: each segment has a normal. At an inner point add the normals of the two segments and normalise the
-  sum: that is the joint's direction. Its length is half the width divided by the dot product of that direction and the
-  previous segment's normal, and the divisor is never less than one third, so a joint reaches at most three half-widths.
+  sum: that is the joint's direction. Its length is half the width divided by the cosine of the angle between that
+  direction and the previous segment's normal, and the divisor is never less than one third, so a joint reaches at most
+  three half-widths.
   A segment's normal is what `orthogonal()` gives for its direction. A point's left corner is the point plus its offset,
   and its right corner is the point minus it. Draw one four-point primitive a segment, with corners in the order right,
   next right, next left, left: that splits it along the same diagonal as the engine.
