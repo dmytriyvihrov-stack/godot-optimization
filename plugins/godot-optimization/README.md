@@ -13,8 +13,6 @@ It covers 2D drawing and draw calls, GDScript, nodes, shaders, 2D lights and sha
 exports, and moving from Godot 4.7 to 4.8. The advice on drawing is for the Compatibility renderer. It never trades the look or the
 feel for speed without asking you.
 
-The plugin is text only. It collects no data and connects to nothing. Example scripts and a step-by-step guide are in the
-repository.
+The plugin is text only. It collects no data and connects to nothing.
 
-If it helped you, I would be grateful for a wishlist on Steam for my game, Doomed Goat, or a hello on Discord. Both addresses
-are on the repository's page.
+It grew out of the work on my own game, Doomed Goat.

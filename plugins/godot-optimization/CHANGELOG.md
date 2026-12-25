@@ -18,8 +18,7 @@ Fixed:
 - Thick lines with very sharp corners, and closed lines, now match the engine to the pixel.
 
 Changed:
-- The recipes are now written in words, and Claude writes the script for your project. The author's own scripts are in the
-  repository.
+- The recipes are now written in words, and Claude writes the script for your project.
 - The advice on ANGLE. It was "measure and offer". It now also says to size the buffer first, because a buffer that is too
   big makes ANGLE look slow.
 

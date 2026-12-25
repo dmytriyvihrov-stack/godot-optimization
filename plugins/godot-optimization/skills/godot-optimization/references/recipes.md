@@ -2,7 +2,6 @@
 
 Each recipe says what to build and which details matter. Write the GDScript for the user's own project from it: typed, small,
 and proven with the comparison in `measuring.md`. Each drawing recipe was proven pixel-identical to what it replaces.
-The author's own versions are kept as files in the public repository godot-optimization of dmytriyvihrov-stack.
 
 ## 1. Shapes redrawn every frame, as four-point primitives
 

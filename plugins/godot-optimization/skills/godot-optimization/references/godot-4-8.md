@@ -45,8 +45,8 @@ Measure each on your own game before relying on it.
 
 - It needs the Emscripten version that release was built with: 6.0 patch 12, where Godot 4.7 patch 2 used 4.0
   patch 11.
-- The patch that leaves the 3D shader uncompiled at start applies to 4.8 without changes.
-- The patch for the script compiler's lookups does not apply and has to be written again for 4.8.
+- The engine change that leaves the 3D shader uncompiled at start (the web export file, section 4) carries over to 4.8 as it was.
+- The change to the script compiler's lookups does not carry over and has to be made again for 4.8.
 - The slow question in the browser's frame copy is still in Emscripten 6 (the web export file, section 5).
 - A web template must match the editor's version exactly. Until a 4.8 one is built, use the official template or keep
   exporting the web build from 4.7.
