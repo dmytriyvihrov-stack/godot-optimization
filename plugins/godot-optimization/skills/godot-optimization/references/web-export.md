@@ -56,7 +56,7 @@ Measured on a 2D game (Godot 4.7, 4 Nov 2026):
 
 Both are for a team that already builds its own engine. The page's main thread was held 18 to 27 s at the start before
 them and 11 to 14 s after (three pairs, first visits, on a later build than the table at the
-top). The repository named as this plugin's homepage has the profile and both patches as files.
+top). The public repository godot-optimization of dmytriyvihrov-stack has the profile and both patches as files.
 
 - **The 3D shader compiled at start.** The Compatibility renderer binds its 3D scene shader once while starting, so that
   the first 3D draw has no hitch. In a browser on Windows that took about 11 s of every visit, and a page has no shader

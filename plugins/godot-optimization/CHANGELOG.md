@@ -1,8 +1,12 @@
 # Changelog
 
+## 1.1.5
+
+- A clearer short description. The author's repository is now named in words. No change to the advice.
+
 ## 1.1.4
 
-- The short description in the directory stays as it was. No change to the skill itself.
+- The short description as in 1.0.4. No change to the skill itself.
 
 ## 1.1.3
 
