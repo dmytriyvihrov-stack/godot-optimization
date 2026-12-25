@@ -1,8 +1,11 @@
 # Changelog
 
+## 1.1.2
+
+- The name shown in the directory stays as it was. No change to the skill itself.
+
 ## 1.1.1
 
-- New name in the directory: Godot Performance Optimization. The plugin's own name has not changed.
 - Three ready scenarios: find out why it is slow, review before a commit, keep it fast.
 - A table of symptoms and where to look first.
 - A section on scenes, nodes, shaders and particles.
