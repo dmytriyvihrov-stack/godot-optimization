@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3
+
+- A few phrases in `techniques.md` made plainer. No change to the advice.
+
 ## 1.1.2
 
 - The name shown in the directory stays as it was. No change to the skill itself.

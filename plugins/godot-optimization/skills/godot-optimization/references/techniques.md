@@ -3,7 +3,7 @@
 Measured on a real 2D project (Compatibility renderer, a laptop with an integrated AMD GPU, a 2496 x 1664 window), found on
 Godot 4.7. Those inside the game are carried over to 4.8; the web engine patches are not built there yet.
 Your numbers will differ: use the order to decide what to look at first, then measure.
-Every cut here kept the picture and the play the same.
+Every cut in the table kept the picture and the play the same.
 
 | Technique | Before | After | Section |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Every cut here kept the picture and the play the same.
 | Long loading steps split or made cheaper | 42 frames over 150 ms | 7 | 4 |
 | Late pictures loaded behind the loading screen | worst frame in play 59 to 70 ms | 41 to 45 ms | 5 |
 | Patching a changed area instead of rebuilding it | 1.0 to 1.3 s | 0.03 to 0.09 s | 4 |
-| A web page's start, two engine patches | main thread held 18 to 27 s | 11 to 14 s | `web-export.md` |
+| The start of a browser build, two engine patches | main thread held 18 to 27 s | 11 to 14 s | `web-export.md` |
 | A web frame without a wait for the GPU | 9 to 12 ms busy on the title | 5 to 6 ms | `web-export.md` |
 
 ## 1. Drawing: fewer, fuller batches
@@ -37,9 +37,10 @@ Every cut here kept the picture and the play the same.
 
 ## 2. ANGLE and native OpenGL on Windows
 
-- **The canvas item buffer.** Project setting `rendering/gl_compatibility/item_buffer_size` (16384 by default). On ANGLE,
-  every flush (each canvas layer, light pass, clip or screen copy) cost time in proportion to the buffer's *capacity*, not
-  to what was drawn. 60 canvas layers of 4 sprites each: 25 ms a frame at 16384, 17 at 8192, 6 at 128.
+- **The canvas item buffer.** Project setting `item_buffer_size`, in the GL Compatibility part of Rendering (16384 by
+  default). On ANGLE, every flush (each canvas layer, light pass, clip or screen copy) cost time in proportion to the
+  capacity of the buffer, not to what was drawn. 60 canvas layers of 4 sprites each: 25 ms a frame at 16384, 17 at 8192,
+  6 at 128.
 - **Native OpenGL is the other way round**: it slows when one frame needs several buffers. So size the buffer to hold the
   busiest frame, and no more. Log the items drawn a frame on the heaviest levels, take the maximum, go up to the next
   power of two. A value for Windows alone is a feature override of the same setting for Windows.
@@ -72,8 +73,8 @@ Every cut here kept the picture and the play the same.
   method over a grid read once took 99.
 - **Give a frame back between steps** so the loading animation moves (`recipes.md`, 6). Then list the stretches that still
   run longer than a slice, and split or cheapen those.
-- **Show a new level in parts** (`recipes.md`, 7). Its first frame otherwise uploads every texture and records every
-  drawing at once.
+- **Show a new level in parts** (`recipes.md`, 7). Its first frame otherwise has to prepare every texture and
+  record every drawing at once.
 - **Work on worker threads** what is only arrays and images. Not on a web build without threads.
 - **Patch, do not rebuild.** When one part of a level changes, redo the changed box and what touches it, and compare the
   result with a full rebuild.
@@ -86,7 +87,7 @@ Every cut here kept the picture and the play the same.
 - **Pictures first needed in the middle of a fight** (a drop, a rare enemy, an effect): list them per level
   and load them one a frame behind the loading screen.
 - **Video memory taken by the renderer itself** (`recipes.md`, 9). The first thing that reads the screen makes a copy of
-  the whole window with its smaller levels (21 MB here). Each canvas drawn takes a set of buffers, and the renderer adds
+  the whole window with its smaller levels (21 MB at 2496 x 1664). Each canvas drawn takes a set of buffers, and the renderer adds
   more sets when the GPU falls behind, 1 to 2 ms each. Cause both behind the loading screen. The largest amount taken in
   one frame of play went from 5.9 to 0.4 MB.
 - **First use of a blend mode or material**: draw it once into a tiny viewport on the title screen.
