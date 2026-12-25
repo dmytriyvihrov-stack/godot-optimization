@@ -2,8 +2,18 @@
 
 ## The frame meter
 
-`frame_meter.gd` (in `scripts.md`) is a `SceneTree` script: it loads a scene, turns V-Sync off and the frame cap to 0, skips a
+Write it as a script that extends `SceneTree`. It loads a scene, turns V-Sync off, sets the engine's `max_fps` to 0, skips a
 warm-up, records every frame, and prints one line plus the five worst frames.
+
+For each frame record:
+- the wall time since the last frame, from the engine's microsecond clock;
+- the draw step: the time between the rendering server's `frame_pre_draw` and `frame_post_draw` signals;
+- the GPU and render CPU time of the root viewport, after switching on `viewport_set_measure_render_time` (they arrive a few
+  frames late);
+- the draw calls and the items drawn, from the rendering server's `get_rendering_info`.
+
+The line it prints: average, p95 and worst of the wall time, the number of frames over 17, 33 and 50 ms, and the averages of
+the rest. Append the same line to a text file.
 
 Run it as the project's main loop script, with these settings:
 
@@ -14,7 +24,7 @@ Run it as the project's main loop script, with these settings:
   900), `warmup` (how many to skip first, for example 120), `log` (a text file to append to) and `label` (a name for the
   build, such as before or after).
 - A hard time limit on the run, so a hung one cannot block the next.
-- If the game starts from a menu or deals a level from a seed, change `_setup_scene` to start that level directly with a
+- If the game starts from a menu or deals a level from a seed, have the script start that level directly with a
   fixed seed and a throwaway save.
 
 Read it like this:
@@ -31,8 +41,9 @@ Read it like this:
   run and 8.3 in the next. Compare GPU times only inside one run.
 - **Old and new inside one run.** Put both ways behind a temporary switch, flip it every second or two, file each frame
   under its side, and run it once more with the sides swapped. The machine's noise falls on both alike.
-- **The meter's own cost.** A bot that plays the level is inside the tick you are timing (its path search can be the longest tick of the run). Time it apart and take it off. A stopwatch round a callback costs a few
-  microseconds a call, so a script with many instances reads high.
+- **The meter's own cost.** A bot that plays the level is inside the tick you are timing (its path search can be the longest tick of
+  the run). Time it apart and take it off. A stopwatch round a callback costs a few microseconds a call, so a script with
+  many instances reads high.
 - **The least of three runs, tick by tick**, when a fixed seed plays the same game each time: what lies above the least is
   the machine.
 - **ANGLE has no GPU timer**: 0 there means no reading.
@@ -42,16 +53,10 @@ Read it like this:
 
 ## Splitting a frame
 
-1. Commit first. Then add a stopwatch round every `_process`, `_physics_process` and `_draw` you suspect:
-
-```gdscript
-static var acc: Dictionary = {}
-static func t0() -> int: return Time.get_ticks_usec()
-static func t1(name: StringName, from: int) -> void: acc[name] = acc.get(name, 0) + Time.get_ticks_usec() - from
-```
-
-   and print `acc` divided by the frame count at the end of the run. Rank, then split the top one further.
-2. Switch groups off (`visible = false` for drawing, `process_mode = Node.PROCESS_MODE_DISABLED` for logic) one at a
+1. Commit first. Then add a stopwatch round every `_process`, `_physics_process` and `_draw` you suspect: read the
+   microsecond clock at the start and at the end, and add the difference to a static dictionary under the function's name.
+   At the end of the run print each sum divided by the frame count. Rank them, then split the top one further.
+2. Switch groups off (`visible = false` for drawing, `process_mode` set to disabled for logic) one at a
    time and rerun. Print the node paths you switched off.
 3. Load the level twice in one process: if a cost disappears the second time it is a first-time cost (shader compile,
    a bake, a texture upload): warm it during loading instead.
@@ -59,42 +64,23 @@ static func t1(name: StringName, from: int) -> void: acc[name] = acc.get(name, 0
 
 ## The pixel proof for a drawing change
 
-A `SceneTree` script that draws the old call and the new one side by side and counts pixels that differ:
+Write a script that extends `SceneTree` and draws the old call and the new one side by side:
 
-```gdscript
-extends SceneTree
-
-func _initialize() -> void:
-	var a := _view(func(ci: CanvasItem) -> void: ci.draw_circle(Vector2(64, 64), 40, Color(1, 0, 0)))
-	var b := _view(func(ci: CanvasItem) -> void: Prim.disc(ci, Vector2(64, 64), 40, Color(1, 0, 0)))
-	for i in 4: await process_frame
-	await RenderingServer.frame_post_draw
-	var x: Image = a.get_texture().get_image()
-	var y: Image = b.get_texture().get_image()
-	var differ := 0
-	for j in x.get_height():
-		for i in x.get_width():
-			var p := x.get_pixel(i, j); var q := y.get_pixel(i, j)
-			if maxf(maxf(absf(p.r - q.r), absf(p.g - q.g)), maxf(absf(p.b - q.b), absf(p.a - q.a))) * 255.0 > 2.0:
-				differ += 1
-	print("SAME disc differ=%d" % differ)
-	quit(0 if differ == 0 else 1)
-
-func _view(draw: Callable) -> SubViewport:
-	var v := SubViewport.new()
-	v.size = Vector2i(128, 128); v.transparent_bg = true; v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var n := Node2D.new(); n.draw.connect(func() -> void: draw.call(n))
-	v.add_child(n); root.add_child(v)
-	return v
-```
+1. Make two `SubViewport`s of the same size, transparent, always updating, each with one `Node2D` in it. Connect one node's
+   `draw` signal to the old way of drawing and the other's to the new way.
+2. Wait four frames, then for the rendering server's `frame_post_draw`.
+3. Read both textures back as images. For each pixel take the biggest difference among red, green, blue and alpha.
+4. Count the pixels where it is over 2 out of 255. Print the count, and end with a failing exit code if it is not zero.
+5. Print how many pixels the old way drew as well. If it drew none, the test proved nothing.
 
 Run it windowed, with the dummy audio driver. Test every shape size and colour case the game uses, not one.
 
 ## The whole-screen proof
 
-Snap the same frame of the same level and seed from both builds (`get_viewport().get_texture().get_image().save_png()`
-after a fixed number of frames at the fixed step), then run `img_diff.gd` (in `scripts.md`) on the two pictures. It takes
-the old picture, the new one and, if wanted, a path for a picture of the differences; this one may run headless.
+Save a picture of the same frame of the same level and seed from both builds: after a fixed number of frames at the fixed
+step, read the root viewport's texture as an image and save it as a PNG. Then compare the two files with a second script that
+counts the pixels where red, green or blue differs by more than 2 out of 255, prints the box they fall in, and saves a picture of the differences. That script may run
+headless.
 
 Snap the old build twice and diff those too: whatever differs there (particles, a random flicker) is noise; only
 differences outside it count.

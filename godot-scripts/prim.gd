@@ -87,9 +87,9 @@ static func arc(ci: CanvasItem, at: Vector2, r: float, a0: float, a1: float, poi
 	polyline(ci, pts, col, width)
 
 
-## draw_polyline's line. Thin (width under 0): a line a piece. Thick: a quad a piece between mitred joints, each point
-## pushed out both ways by half the width over the cosine of half its turn, the ends square: the engine's line to the
-## pixel, opaque or not (prove it with a two-SubViewport diff, see SKILL.md).
+## draw_polyline's line. Thin (width under 0): a line a piece. Thick: a quad a piece between the engine's own joints. A joint
+## is mitred and never longer than three half-widths; a line whose ends meet is closed with a joint as well; a piece of no
+## length takes the direction before it. To the pixel, opaque or not (prove it with a two-SubViewport diff).
 static func polyline(ci: CanvasItem, pts: PackedVector2Array, col: Color, width: float = -1.0) -> void:
 	var n: int = pts.size()
 	if n < 2 or col.a <= 0.0:
@@ -98,24 +98,56 @@ static func polyline(ci: CanvasItem, pts: PackedVector2Array, col: Color, width:
 		for i: int in n - 1:
 			ci.draw_line(pts[i], pts[i + 1], col, -1.0)
 		return
+	var first: Vector2 = Vector2.ZERO
+	var last: Vector2 = Vector2.ZERO
+	for i: int in range(1, n):
+		var d: Vector2 = (pts[i] - pts[i - 1]).normalized()
+		if not d.is_zero_approx():
+			if first == Vector2.ZERO:
+				first = d
+			last = d
+	var closed: bool = pts[0].is_equal_approx(pts[n - 1])
 	var cols: PackedColorArray = PackedColorArray([col, col, col, col])
 	var none: PackedVector2Array = PackedVector2Array()
 	var hw: float = width * 0.5
+	var before: Vector2 = Vector2.ZERO
 	var l0: Vector2 = Vector2.ZERO
 	var r0: Vector2 = Vector2.ZERO
 	for i: int in n:
+		var dir: Vector2 = before
+		if i < n - 1:
+			var d: Vector2 = (pts[i + 1] - pts[i]).normalized()
+			if not d.is_zero_approx():
+				dir = d
+		if closed and i == 0:
+			before = last
+		elif closed and i == n - 1:
+			before = first
 		var off: Vector2
-		if i == 0:
-			off = (pts[1] - pts[0]).normalized().orthogonal() * hw
-		elif i == n - 1:
-			off = (pts[i] - pts[i - 1]).normalized().orthogonal() * hw
+		if not closed and i == 0:
+			off = first.orthogonal() * hw
+		elif not closed and i == n - 1:
+			off = last.orthogonal() * hw
 		else:
-			var na: Vector2 = (pts[i] - pts[i - 1]).normalized().orthogonal()
-			var m: Vector2 = (na + (pts[i + 1] - pts[i]).normalized().orthogonal()).normalized()
-			off = m * (hw / maxf(0.1, m.dot(na)))
+			off = _joint(dir, before) * hw
 		var l1: Vector2 = pts[i] + off
 		var r1: Vector2 = pts[i] - off
 		if i > 0:
-			ci.draw_primitive(PackedVector2Array([l0, r0, r1, l1]), cols, none)
+			ci.draw_primitive(PackedVector2Array([r0, r1, l1, l0]), cols, none)   # split across r0 to l1, as the engine does
 		l0 = l1
 		r0 = r1
+		before = dir
+
+
+## The engine's joint between two directions, in half-widths (compute_polyline_edge_offset_clamped in its canvas culling).
+static func _joint(dir: Vector2, before: Vector2) -> Vector2:
+	var half: Vector2 = (before * dir.length() - dir * before.length()).normalized()
+	var s: float = sin(atan2(half.cross(before), half.dot(before)))
+	var length: float = 1.0
+	if not is_zero_approx(s) and not dir.is_equal_approx(before):
+		length = clampf(1.0 / s, -3.0, 3.0)
+	else:
+		half = dir.orthogonal()
+	if half.is_zero_approx():
+		half = dir.orthogonal()
+	return half * length

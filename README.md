@@ -1,4 +1,4 @@
-# Godot Optimization: a Claude skill
+# Godot Performance Optimization: a Claude skill
 
 **Keywords:** AI game development, game optimization, Godot 4 performance, Claude Code plugin, Claude skill, GDScript, FPS, draw calls, web export.
 
@@ -20,7 +20,21 @@ taken further there:
 The picture and the play stayed the same. The rules were then checked against Godot's engine source and docs and against
 how shipped games stayed fast (Halls of Torment, Cassette Beasts, Vampire Survivors, Noita, Factorio).
 
-## What's new in 1.1.0
+> **Did it help?** I would be grateful for a wishlist on Steam for my game, [Doomed Goat](https://store.steampowered.com/app/5797660/Doomed_Goat/?utm_source=github&utm_medium=readme&utm_campaign=godot_optimization),
+> or come and say hello on [Discord](https://discord.gg/BAFCR32mF7).
+
+## Three ready scenarios
+
+Ask Claude in your Godot project:
+
+1. **"My game drops to 40 FPS on one level. Find out why."** You get a table: the cause, what it cost in milliseconds, the
+   fix, and the proof that the picture stayed the same.
+2. **"Review this script, scene or shader for speed before I commit it."** You get the lines that cost, why they cost, and a
+   cheaper way that looks the same.
+3. **"Set up a benchmark for my game."** Fixed levels and a text log. Run it again before each release and see which change
+   made a level slower.
+
+## What's new in 1.1
 
 | | before | after |
 |---|---|---|
@@ -37,6 +51,7 @@ and notes on moving from Godot 4.7 to 4.8. All changes: [CHANGELOG](plugins/godo
 
 ## What it covers
 
+- **A table of symptoms**: what you see, and where to look first.
 - **Checking the machine first**: battery, CPU load and other programs fake slow runs, so it checks them before any timing.
 - **Measuring**: a frame meter (average, p95, worst, frames over 17 / 33 / 50 ms, draw step, GPU, draw calls), wrapping
   `_process` / `_draw` with stopwatches, switching groups off until the cost moves, first-time cost or content.
@@ -54,7 +69,8 @@ and notes on moving from Godot 4.7 to 4.8. All changes: [CHANGELOG](plugins/godo
 - **Godot 4.8**: what carries over from 4.7, what to check when moving.
 - **What gave nothing**, so you do not have to try it.
 
-Included scripts (`godot-scripts/`; the skill carries the same code in `references/scripts.md`):
+Example scripts, in [godot-scripts/](godot-scripts/). The skill describes them in words, and Claude writes its own version for your
+project. Take these if you want ready files:
 
 | file | what it does |
 |---|---|
@@ -62,6 +78,7 @@ Included scripts (`godot-scripts/`; the skill carries the same code in `referenc
 | `tri_batch.gd` | `TriBatch`: many shapes of a kept drawing triangulated into one `ArrayMesh`, one `draw_mesh`. |
 | `frame_meter.gd` | A frame meter for any scene; prints avg / p95 / worst / spikes and appends to a log. |
 | `img_diff.gd` | Two screenshots pixel against pixel, with a diff image. |
+| [`RECIPES.md`](godot-scripts/RECIPES.md) | All nine recipes with code: batches, redraw keys, a load in slices, a first draw in parts, held scenes, video memory. |
 
 ## Install
 
@@ -128,8 +145,14 @@ Godot 4.x (written on 4.7, checked against 4.8; most of it applies from 4.2). Th
 
 ## Privacy
 
-This plugin collects, stores and sends no data. It is one skill (instructions for Claude) and four GDScript files you
-copy into your own project and run yourself. It has no MCP servers, no hooks, no network calls and no telemetry.
+This plugin collects, stores and sends no data. It is one skill: written instructions for Claude. The example
+scripts in this repository run only if you copy them into your project. It has no MCP servers, no hooks, no network calls and no telemetry.
+
+## Questions, bugs, ideas
+
+- Something is wrong or missing: [open an issue](https://github.com/dmytriyvihrov-stack/godot-optimization/issues).
+- To talk, or to tell me what got faster: [Discord](https://discord.gg/BAFCR32mF7).
+- If it saved you some time, a [wishlist for Doomed Goat on Steam](https://store.steampowered.com/app/5797660/Doomed_Goat/?utm_source=github&utm_medium=readme&utm_campaign=godot_optimization) is the best thank you.
 
 ## License
 

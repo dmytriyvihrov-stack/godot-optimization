@@ -20,7 +20,7 @@ them in place, and the loading work was taken further there.
 2. Open the project in 4.8 on a copy. Import files gain new keys, so expect many changed files that mean nothing: commit
    them on their own.
 3. Run the same benchmark, screenshots and state log, and compare.
-4. Install the 4.8 export templates and test an exported build as well as the editor.
+4. Add the 4.8 export templates and test an exported build as well as the editor.
 
 ## What can catch a game out
 

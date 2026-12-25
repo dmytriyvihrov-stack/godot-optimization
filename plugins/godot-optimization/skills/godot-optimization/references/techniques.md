@@ -42,7 +42,7 @@ Every cut here kept the picture and the play the same.
   to what was drawn. 60 canvas layers of 4 sprites each: 25 ms a frame at 16384, 17 at 8192, 6 at 128.
 - **Native OpenGL is the other way round**: it slows when one frame needs several buffers. So size the buffer to hold the
   busiest frame, and no more. Log the items drawn a frame on the heaviest levels, take the maximum, go up to the next
-  power of two. A value for Windows alone is the same setting with `.windows` after its name.
+  power of two. A value for Windows alone is a feature override of the same setting for Windows.
 - **Two speeds.** On this laptop native OpenGL ran the same build at 12 or at 20 ms a frame, whole runs at a time. ANGLE
   gave 13.5 to 15 every time, so it became the default there, with the fallback to native OpenGL left on. This is one
   machine: compare both on yours, several runs each, and look at the spread as well as the average.
@@ -103,7 +103,7 @@ Every cut here kept the picture and the play the same.
   middle of a chase. Leave awake those that know of the player and are within a set distance, and test the rule with a
   player who only runs.
 - **Catch-up ticks.** When one physics tick takes longer than a 60th of a second, the engine runs up to 8 a frame, each as
-  slow. Log the ticks a frame: a number above 1 means the tick is the problem, not the drawing.
+  slow. Log the ticks a frame and time one tick: a number above 1 also appears when only the drawing is slow.
 
 ## 7. Tried, and gave nothing
 
@@ -113,5 +113,5 @@ Every cut here kept the picture and the play the same.
 - Hiding empty canvas layers: nothing.
 - Freeing dead and broken objects in areas the player has left: 0.15 ms a tick at best.
 - A newer GPU driver: the same.
-- A web engine built for speed instead of size: 2 MB more to download, the same frame.
+- A web engine built for speed instead of size: 2 MB more on the wire, the same frame.
 - Spreading that sleep and wake over several frames: nothing.

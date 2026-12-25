@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.1
+
+- New name in the directory: Godot Performance Optimization. The plugin's own name has not changed.
+- Three ready scenarios: find out why it is slow, review before a commit, keep it fast.
+- A table of symptoms and where to look first.
+- A section on scenes, nodes, shaders and particles.
+- Fixed: thick lines with very sharp corners, and closed lines, now match the engine to the pixel.
+- The recipes are now written in words, and Claude writes the script for your project. The author's own scripts are in the
+  repository.
+
 ## 1.1.0
 
 New:
