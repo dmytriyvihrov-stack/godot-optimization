@@ -1,7 +1,7 @@
 {
   "name": "godot-optimization",
-  "version": "1.1.12",
-  "description": "Godot performance optimization: find out why a Godot 4 game is slow and make it faster without changing how it looks or plays. Low FPS, stutter, draw calls, slow GDScript, shaders, 2D lights, physics, scene and level loading, web export size. Measures first, then proves the picture is the same. Drawing advice is for 2D in the Compatibility renderer. For Godot 4.7 and 4.8.",
+  "version": "1.1.13",
+  "description": "Godot performance optimization: find out why a Godot 4 game is slow and make it faster without changing how it looks or plays. Low FPS, stutter, draw calls, slow GDScript, shaders, 2D lights, physics, scene and level loading, web export size. Measures first, then proves the picture is the same. Drawing advice is for 2D in the Compatibility renderer. Measured on Godot 4.7.",
   "author": {
     "name": "dmytriyvihrov-stack"
   },
@@ -22,6 +22,5 @@
     "gamedev",
     "game-development",
     "ai-game-development"
-  ],
-  "repository": "https://github.com/dmytriyvihrov-stack/godot-optimization"
+  ]
 }

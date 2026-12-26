@@ -5,7 +5,7 @@ description: >
   Use for low FPS, lag, stutter, freezes and hitches, slow scene or level loads, too many draw calls or nodes, slow
   GDScript, slow shaders and shader stutter, 2D lights, shadows and particles, physics that cannot keep up, profiler
   readings, and a big or slow web export. Also for a speed review of GDScript, scenes, nodes or shaders that run or draw
-  every frame, for ANGLE against OpenGL on Windows, V-Sync, benchmarks, and moving from Godot 4.7 to 4.8. The drawing advice
+  every frame, for ANGLE against OpenGL on Windows, V-Sync and benchmarks. The drawing advice
   is for 2D in the Compatibility renderer. Measures first, names the cost, cuts it, and proves that the picture is the same.
   Triggers: godot performance, optimize godot, game optimization, fps drops, frame time, batching, slow gdscript, slow
   shader, slow scene, too many nodes, godot lag, web export too big, лаги, тормозит, оптимизация, производительность, фпс.
@@ -14,20 +14,15 @@ description: >
 # Godot 4 optimization: faster, and the same picture
 
 Learned on a real 2D project (Compatibility renderer, a laptop with an integrated AMD GPU, a 2496 x 1664 window), built on
-Godot 4.7 and since moved to 4.8 with the techniques inside the game in place (the slim web engine is not
-built there yet). The heaviest level went from 38 to 19.5 ms a frame, a level's first load from 4.1 to 2.8 s, and the web
+Godot 4.7. The heaviest level went from 38 to 19.5 ms a frame, a level's first load from about 4 to under 3 s, and the web
 build's load on itch from 21 s to 9 s, with the same picture. Then checked against Godot's engine source and docs and
 against how shipped games stayed fast (Halls of Torment, Cassette Beasts, Vampire Survivors, Noita, Factorio).
 
 Files beside this one:
-- The Markdown file `techniques` in `references`: **every technique by how much it gave**, with numbers, and what was tried
-  and gave nothing. Read it before choosing what to try.
 - `references/recipes.md`: how to build the techniques that paid most, step by step, with the details that matter.
 - `references/measuring.md`: the frame meter, splitting a frame, the proof harness, a benchmark log.
 - `references/web-export.md`: a smaller, faster-starting web build (the pack, a slim engine without 3D, two engine patches,
   the browser's frame, a first visit).
-- The Markdown file `godot-4-8` in `references`: what carries over from 4.7, what to check when moving, what is not
-  measured yet.
 
 **The rule above all: a cheaper way must look and play the same.** A cut that changes the picture or the feel (fewer
 lights, softer shadows, lower resolution, enemies thinking less often, cheaper collision, fewer effects, a lower physics
@@ -61,7 +56,7 @@ A first guess to test by splitting, not an answer:
 | More than one physics tick a frame | a slow frame of any kind: time one tick, and blame physics only if the tick itself is near 16.7 ms |
 | Memory or the node count grows with every level | nodes never freed, in the tree or taken out of it: watch the node and orphan node monitors |
 | Smooth in the editor, broken or slower exported | a class in a folder the export leaves out, or a read back from the GPU |
-| Slow only in the browser | scripts and physics (about 2.5 times slower there), a wait for the GPU, one long background task |
+| Slow only in the browser | scripts and physics (two to three times slower there), a wait for the GPU, one long background task |
 
 ## 1. Before measuring: check the machine
 
@@ -179,8 +174,8 @@ General Godot advice, not measured on the project above: measure each on the use
   20 reads as 30 to 40 fps. To hold 60, the **p95 and the hitches** must fall under 16.7 ms, not the average. Off, cap
   `max_fps` at the refresh rate.
 - On Windows, compare the ANGLE rendering driver (OpenGL over D3D11) with native OpenGL, several runs each. On the laptop
-  above native OpenGL swung between 12 and 20 ms on the same build and ANGLE held 13.5 to 15. **First size the canvas item
-  buffer** (the `techniques` file, 2): too big a buffer cost ANGLE 7 ms a frame. Offer the switch with numbers, do not make
+  above native OpenGL swung between 12 and 20 ms on the same build and ANGLE held about 14 to 15. **First size the canvas item
+  buffer** (the project setting `item_buffer_size`): too big a buffer cost ANGLE 7 ms a frame. Offer the switch with numbers, do not make
   it unasked.
 
 ## 7. Proving it looks the same (never skip)
