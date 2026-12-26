@@ -87,6 +87,7 @@ were wrong every time; splitting found polygons, draw calls, a view built twice 
   kept drawing cost more than polygons (it made a level 4 ms slower).
 - **Batches break** on a change of texture, material, blend mode, filter, clip, lit or unlit, command type, primitive
   point count. Share textures (atlases) and materials; a unique `ShaderMaterial` per unit stops units batching.
+- **Never chase calls that are already few.** Below about 100 calls, taking 10 off gave nothing that could be measured.
 - **Redraw only on change.** A `_draw` is recorded once and kept until `queue_redraw()`. Give it a key of what it shows
   (an int or a small array) and queue a redraw only when the key moves. A flame animated at 12 fps redrawn at 60 is
   five times the work for the same picture.

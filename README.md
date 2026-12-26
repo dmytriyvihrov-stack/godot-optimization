@@ -154,6 +154,10 @@ scripts in this repository run only if you copy them into your project. It has n
 - To talk, or to tell me what got faster: [Discord](https://discord.gg/BAFCR32mF7).
 - If it saved you some time, a [wishlist for Doomed Goat on Steam](https://store.steampowered.com/app/5797660/Doomed_Goat/?utm_source=github&utm_medium=readme&utm_campaign=godot_optimization) is the best thank you.
 
+## Credits
+
+The plugin's icon is based on the [Godot logo](https://godotengine.org/press/) by Andrea Calabró, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The logo was adapted for this icon.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
