@@ -21,7 +21,7 @@ against how shipped games stayed fast (Halls of Torment, Cassette Beasts, Vampir
 
 Files beside this one:
 - The Markdown file `techniques` in `references`: **every technique by how much it gave**, with numbers, and what was tried
-  and gave nothing. Read it before choosing what to try.
+  and gave nothing. Start there before choosing what to try.
 - `references/recipes.md`: how to build the techniques that paid most, step by step, with the details that matter.
 - `references/measuring.md`: the frame meter, splitting a frame, the proof harness, a benchmark log.
 - `references/web-export.md`: a smaller, faster-starting web build (the pack, a slim engine without 3D, two engine patches,
@@ -38,14 +38,14 @@ tick, a 30 fps mode) is a design change: propose it with numbers, never ship it 
 Pick the one that fits the request. When a job ends, offer the next one in a single sentence.
 
 1. **"Find out why it is slow."** Check the machine, build a frame meter, measure the slow level, split the frame until one
-   cost has a name, cut it, prove the picture is the same. Report as a table: the cause, what it cost in ms, the fix, the
+   cost has a name, cut it, prove the picture is the same. Give the result as a table: the cause, what it cost in ms, the fix, the
    number after it, and how it was proven.
-2. **"Review this before I commit it."** Read the changed script, scene or shader for what runs or draws every frame: shape
+2. **"Check this before I commit it."** Go through the changed script, scene or shader for what runs or draws every frame: shape
    calls that do not batch, redraws with nothing changed, allocation in hot paths, scans over every node, a material of its
    own per unit, lights on big items, reads back from the GPU. Give each finding its line, why it costs, and the cheaper way
    that looks the same. Mark what still has to be measured.
 3. **"Keep it fast."** Set up a benchmark on three to five fixed levels, write the first numbers down, and run it again
-   before each release or after each big change. Compare with the last entry and name the change that made a level slower.
+   before each release or after each big change. Then compare with the last entry and name the change that made a level slower.
 
 ## What a symptom usually means
 
@@ -158,7 +158,7 @@ General Godot advice, not measured on the project above: measure each on the use
   node that draws them all.
 - **Interface**: set a label's text only when it changes. A container lays out its children again when one changes size.
 - **Shaders**: the cost is the pixels covered times the work a pixel, so a full-screen effect with many texture samples is the
-  first suspect. Switch the material off on a paused frame and read the difference. Work that does not change from pixel to
+  first suspect. Switch the material off on a paused frame and read the difference. Anything that does not change from pixel to
   pixel belongs in the vertex function or in a uniform. A shader that reads the screen makes the renderer copy it first.
 - **Particles**: a visibility rect much bigger than the effect keeps it from being culled. Let a finished one-shot effect stop
   or free itself. Fewer particles is a change of the look: propose it.
@@ -192,7 +192,7 @@ General Godot advice, not measured on the project above: measure each on the use
   (`references/measuring.md`). Diff the old build against itself too: animated parts differ run to run, and only
   differences outside that area count.
 - **Logic**: the same outputs over many cases (a byte-for-byte comparison, many seeds).
-- **Test the proof**: give the comparison a pair that must differ. One tool called every two screenshots the same for weeks.
+- **Test the proof**: give the comparison a pair that must differ. A tool once called every two screenshots the same for weeks.
 - The proof catches real bugs: a row-run rewrite once used -1 as "no run" and lost every run at negative cell indices.
 
 ## 8. Keeping it fast

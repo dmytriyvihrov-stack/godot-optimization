@@ -11,7 +11,7 @@ New:
 - ANGLE and native OpenGL on Windows: how to compare them, and how to size the canvas item buffer.
 - Level loading: a load in slices, a first draw in parts, scenes held in memory, video memory taken before play.
 - Lights and shadows: casters as outlines, lit layers in small pieces.
-- Web: two engine patches for a faster start, a frame that does not wait for the GPU, a first visit without freezes.
+- Browser builds: two engine patches for a faster start, a frame that does not wait for the GPU, a first visit without freezes.
 - Measuring: what can fool the meter, how to test the proof itself, how to prove that the game plays the same.
 
 Fixed:
@@ -19,7 +19,7 @@ Fixed:
 
 Changed:
 - The recipes are now written in words, and Claude writes the script for your project.
-- The advice on ANGLE. It was "measure and offer". It now also says to size the buffer first, because a buffer that is too
+- The advice on ANGLE, which was "measure and offer", now also says to size the buffer first, because a buffer that is too
   big makes ANGLE look slow.
 
 ## 1.0

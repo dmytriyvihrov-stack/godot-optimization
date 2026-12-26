@@ -23,12 +23,12 @@ Every cut in the table kept the picture and the play the same.
 ## 1. Drawing: fewer, fuller batches
 
 - Shapes redrawn every frame as four-point primitives; many kept shapes as one mesh (recipes 1 and 2).
-- **One atlas for many small pictures drawn together.** Animated effects that each had a texture of their own were a
+- **A single atlas for many small pictures drawn together.** Animated effects that each had a texture of their own were a
   draw call each: 337 calls to 109, and the busiest frames 29 to between 18 and 20.5 ms.
 - **Find what splits a batch.** Freeze a frame, hide each visible canvas item alone and read the draw calls. An item that
   takes more than one call off is splitting its neighbours' batch: usually an untextured rect between two textured ones,
   or icon, caption, icon, caption. Draw all the backs, then all the icons, then all the captions.
-- **Do not chase calls that are already few.** Below about 100 calls, taking 10 off gave nothing that could be measured.
+- **Never chase calls that are already few.** Below about 100 calls, taking 10 off gave nothing that could be measured.
 - **Redraw on a key.** Interface panels and animated props redrew every frame with nothing changed: 16.5 redraws a
   frame came down to 9.4. Then check the key itself: one that spared a redraw in four and was built every frame
   was not worth keeping.
@@ -41,7 +41,7 @@ Every cut in the table kept the picture and the play the same.
   default). On ANGLE, every flush (each canvas layer, light pass, clip or screen copy) cost time in proportion to the
   capacity of the buffer, not to what was drawn. 60 canvas layers of 4 sprites each: 25 ms a frame at 16384, 17 at 8192,
   6 at 128.
-- **Native OpenGL is the other way round**: it slows when one frame needs several buffers. So size the buffer to hold the
+- **Native OpenGL is the other way round**: it slows when one frame needs several buffers, so size the buffer to hold the
   busiest frame, and no more. Log the items drawn a frame on the heaviest levels, take the maximum, go up to the next
   power of two. A value for Windows alone is a feature override of the same setting for Windows.
 - **Two speeds.** On this laptop native OpenGL ran the same build at 12 or at 20 ms a frame, whole runs at a time. ANGLE
@@ -69,13 +69,13 @@ Every cut in the table kept the picture and the play the same.
 - **Look for the same work done twice first.** Nothing kept the `PackedScene` of each prop, so its file was read and
   parsed again for every one placed: about 4 ms each, up to 1.2 s a level. Collision shapes were made for tiles and
   thrown away. The window's buffers were built twice.
-- **One pass over the map into a byte array.** A callable a tile, asking the map up to nine times, took 686 ms; a plain
+- **A single pass over the map into a byte array.** A callable a tile, asking the map up to nine times, took 686 ms; a plain
   method over a grid read once took 99.
 - **Give a frame back between steps** so the loading animation moves (recipe 6). Then list the stretches that still
   run longer than a slice, and split or cheapen those.
-- **Show a new level in parts** (recipe 7). Its first frame otherwise has to prepare every texture and
+- **Reveal a new level in parts** (recipe 7). Its first frame otherwise has to prepare every texture and
   record every drawing at once.
-- **Work on worker threads** what is only arrays and images. Not on a web build without threads.
+- **Use worker threads** for what is only arrays and images. Not on a web build without threads.
 - **Patch, do not rebuild.** When one part of a level changes, redo the changed box and what touches it, and compare the
   result with a full rebuild.
 - **Make the next level early**, while a results screen is up. Use it only if everything it was made from (the seed, the
@@ -86,7 +86,7 @@ Every cut in the table kept the picture and the play the same.
 
 - **Pictures first needed in the middle of a fight** (a drop, a rare enemy, an effect): list them per level
   and load them one a frame behind the loading screen.
-- **Video memory taken by the renderer itself** (recipe 9). The first thing that reads the screen makes a copy of
+- **GPU memory taken by the renderer itself** (recipe 9). The first thing that reads the screen makes a copy of
   the whole window with its smaller levels (21 MB at 2496 x 1664). Each canvas drawn takes a set of buffers, and the renderer adds
   more sets when the GPU falls behind, 1 to 2 ms each. Cause both behind the loading screen. The largest amount taken in
   one frame of play went from 5.9 to 0.4 MB.

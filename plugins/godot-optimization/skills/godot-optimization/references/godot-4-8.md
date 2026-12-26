@@ -8,25 +8,25 @@ them in place, and the loading work was taken further there.
 - No script, scene or resource of that game had to change. Its test suite gave the same results, and its state stayed
   the same on three levels. The picture was nearly the same, at most 1,032 of 921,600 pixels different.
 - The source of the Compatibility 2D renderer was compared between 4.7 (patch 2) and 4.8. The canvas culling file has the same
-  text. The canvas renderer differs only in how global shader uniforms are passed. So the advice on batching, redraw keys,
+  text. The canvas renderer differs only in how global shader uniforms are passed, so the advice on batching, redraw keys,
   lights and the item buffer applies to both.
-- **Not measured**: the same level on 4.7 against 4.8. Do not promise a speed-up from the upgrade alone.
+- **Not measured**: the same level on 4.7 against 4.8, so do not promise a speed-up from the upgrade alone.
 - **Not built yet**: a slim web engine on 4.8. What is known about it is below.
 
 ## Before moving a game
 
 1. Finish and commit open work, then take the baseline on 4.7: benchmark lines, screenshots of fixed frames, a log of the
    game's state.
-2. Open the project in 4.8 on a copy. Import files gain new keys, so expect many changed files that mean nothing: commit
+2. Then open the project in 4.8 on a copy. Import files gain new keys, so expect many changed files that mean nothing: commit
    them on their own.
-3. Run the same benchmark, screenshots and state log, and compare.
+3. Repeat the same benchmark, screenshots and state log, and compare.
 4. Add the 4.8 export templates and test an exported build as well as the editor.
 
 ## What can catch a game out
 
-- **Alt+Enter toggles fullscreen by default.** If the game has its own shortcut, both fire. To turn it off, find
+- **Alt+Enter toggles fullscreen by default.** If the game has its own shortcut, both fire; to turn it off, find
   `enable_toggle_fullscreen_shortcut` in the project settings, in the window size group under Display.
-- **Menu focus with a gamepad or keyboard**: in one game the neighbour picked between equally near buttons changed. Walk
+- **Focus in menus with a gamepad or keyboard**: in one game the neighbour picked between equally near buttons changed. Walk
   every menu with the arrow keys, and set the focus neighbours by hand where it matters.
 - **A custom engine build**: the tile map code is a module of its own in 4.8. A build profile that switches off
   everything it does not know will remove it.

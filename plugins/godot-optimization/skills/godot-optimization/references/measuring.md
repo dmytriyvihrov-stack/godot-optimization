@@ -2,7 +2,7 @@
 
 ## The frame meter
 
-Write it as a script that extends `SceneTree`. It loads a scene, turns V-Sync off, sets the engine's `max_fps` to 0, skips a
+Write it as a script that extends `SceneTree`: the script loads a scene, turns V-Sync off, sets the engine's `max_fps` to 0, skips a
 warm-up, records every frame, and prints one line plus the five worst frames.
 
 For each frame record:
@@ -15,7 +15,7 @@ For each frame record:
 The line it prints: average, p95 and worst of the wall time, the number of frames over 17, 33 and 50 ms, and the averages of
 the rest. Append the same line to a text file.
 
-Run it as the project's main loop script, with these settings:
+Start it as the project's main loop script, with these settings:
 
 - A fixed step of 60 frames a second, so every run steps the game the same way and two builds see the same frames.
 - Windowed, never headless: the headless renderer draws nothing, so drawing costs vanish.
@@ -38,7 +38,7 @@ Read it like this:
 ## What can fool the meter
 
 - **Two clock states.** An integrated GPU can run a whole run at half its speed. The same paused frame read 2.9 ms in one
-  run and 8.3 in the next. Compare GPU times only inside one run.
+  run and 8.3 in the next, so compare GPU times only inside one run.
 - **Old and new inside one run.** Put both ways behind a temporary switch, flip it every second or two, file each frame
   under its side, and run it once more with the sides swapped. The machine's noise falls on both alike.
 - **The meter's own cost.** A bot that plays the level is inside the tick you are timing (its path search can be the longest tick of
@@ -48,14 +48,14 @@ Read it like this:
   the machine.
 - **ANGLE has no GPU timer**: 0 there means no reading.
 - **The editor is not the export.** Reading a texture's image comes from memory in the editor and from the GPU in an
-  exported game. Run the benchmark from an exported build too.
+  exported game, so run the benchmark from an exported build too.
 - **A warm-up you did not see**: if the title screen prepares effects, a run that skips the title pays for them in play.
 
 ## Splitting a frame
 
 1. Commit first. Then add a stopwatch round every `_process`, `_physics_process` and `_draw` you suspect: read the
    microsecond clock at the start and at the end, and add the difference to a static dictionary under the function's name.
-   At the end of the run print each sum divided by the frame count. Rank them, then split the top one further.
+   When the run ends, print each sum divided by the frame count. Rank them, then split the top one further.
 2. Switch groups off (`visible = false` for drawing, `process_mode` set to disabled for logic) one at a
    time and rerun. Print the node paths you switched off.
 3. Load the level twice in one process: if a cost disappears the second time it is a first-time cost (shader compile,
@@ -69,11 +69,11 @@ Write a script that extends `SceneTree` and draws the old call and the new one s
 1. Make two `SubViewport`s of the same size, transparent, always updating, each with one `Node2D` in it. Connect one node's
    `draw` signal to the old way of drawing and the other's to the new way.
 2. Wait four frames, then for the rendering server's `frame_post_draw`.
-3. Read both textures back as images. For each pixel take the biggest difference among red, green, blue and alpha.
+3. Get both textures back as images. For each pixel take the biggest difference among red, green, blue and alpha.
 4. Count the pixels where it is over 2 out of 255. Print the count, and end with a failing exit code if it is not zero.
 5. Print how many pixels the old way drew as well. If it drew none, the test proved nothing.
 
-Run it windowed, with the dummy audio driver. Test every shape size and colour case the game uses, not one.
+This test runs windowed, with the dummy audio driver. Test every shape size and colour case the game uses, not one.
 
 ## The whole-screen proof
 
@@ -87,17 +87,17 @@ differences outside it count.
 
 ## Test the proof itself
 
-- **Always include a pair that must differ**, such as two different levels. One comparison tool read only the alpha
+- **Always include a pair that must differ**, such as two different levels. A comparison tool read only the alpha
   channel and called any two screenshots the same for almost three weeks. Every proof made with it had to be run again.
-- **One seed, one picture**: fix the clock and every random generator for the test. Watch for a flicker seeded by a
+- **The same seed, the same picture**: fix the clock and every random generator for the test, and watch for a flicker seeded by a
   node's instance id, since one extra node anywhere changes it.
 - **The kept against the fresh**: pause after a drawn frame, throw away everything kept on a key, draw it all again and
   compare. This finds a key that misses something.
 
 ## Proving that the game plays the same
 
-- Print a hash of each room's state (positions, speeds) twice a second, and compare old and new over several seeds. Run the
-  old build against itself first: where it differs from itself, it proves nothing.
+- Print a hash of each room's state (positions, speeds) twice a second, and compare old and new over several seeds. First run the
+  old build against itself: where it differs from itself, it proves nothing.
 - For a rewritten function, run the old and the new side by side in the game for a while and compare every answer.
 - For a map kept up to date in pieces, compare it with one built whole, each tick.
 - Two traps in GDScript: `Array(typed_array)` can be the same list and not a copy, so comparing with it later never

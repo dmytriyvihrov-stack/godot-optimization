@@ -44,7 +44,7 @@ Measured on a 2D game (Godot 4.7, 4 Nov 2026):
 - **Prove nothing used was dropped**: collect every `GDCLASS(Name,` from the folders and modules the profile removes,
   and every capitalised identifier in the game's scripts, scenes, resources and project settings; the
   intersection must be empty. `SubViewport` is core, not 3D.
-- **Save size, not speed.** The same engine built for speed (`-O3`) was 2 MB bigger on the wire and gave no gain in the start
+- **Choose size over speed.** The same engine built for speed (`-O3`) was 2 MB bigger on the wire and gave no gain in the start
   or the frame. Setting it in a profile alone does nothing: the web platform's own flags win over a profile, so it has
   to be on the build command itself.
 - The first build takes about 40 minutes; its last steps are single-threaded. Run it on the charger,
@@ -59,8 +59,8 @@ them and 11 to 14 s after (three pairs, first visits, on a later build than the 
 top).
 
 - **The 3D shader compiled at start.** The Compatibility renderer binds its 3D scene shader once while starting, so that
-  the first 3D draw has no hitch. In a browser on Windows that took about 11 s of every visit, and a page has no shader
-  cache. In a build without 3D, leave that one call out when `_3D_DISABLED` is defined. If anything did draw in 3D, the
+  the first 3D draw has no hitch. On Windows, in a browser, that took about 11 s of every visit, and a page has no shader
+  cache. For a build without 3D, leave that one call out when `_3D_DISABLED` is defined. If anything did draw in 3D, the
   shader would compile on first use, a path the engine already has.
 - **A script's type looked up through every loader.** The GDScript analyzer and compiler asked the resource loader for a
   file's type at each use of an autoload or a global class: thousands of times in a big project, and each question went
@@ -73,7 +73,7 @@ top).
 ## 5. The browser's frame
 
 - **One question that waits for the GPU.** Emscripten copies each frame onto the page's canvas, and before that it asks
-  WebGL for the scissor test's state with `getParameter`. Chrome and Edge answer that by waiting for the GPU to finish the
+  WebGL for the scissor test's state with `getParameter`. Both Chrome and Edge answer that by waiting for the GPU to finish the
   whole frame. Asking with `isEnabled` gives the same answer from the browser's own memory. The title's busy time went from
   9 to 12 ms down to 5 to 6, a level's start from 13 to 15 ms down to 9 to 12, and 600 frames compared gave the same answer.
   Make the change in the exported JavaScript file after each export, and let the build fail if the text to replace is not
@@ -86,11 +86,11 @@ top).
 
 ## 6. A first visit
 
-- A threaded build has **one worker for low-priority tasks**. One long task there held every
+- A threaded build has **one worker for low-priority tasks**. A long task there held every
   queued texture load behind it for about a minute.
 - **Never spin or wait on a queued threaded load** in a browser: the page stood still for 64 s. Load that one picture
   apart, with the cache mode that ignores the queued one.
-- High priority is not a way out either: four warm-up tasks at once took the page to 7 or 8 frames a second. One at a time
+- High priority is not a way out either: four warm-up tasks at once took the page to 7 or 8 frames a second. Taken one at a time, they
   held 56.
 - Test with a fresh browser profile. A second visit hides all of this.
 
