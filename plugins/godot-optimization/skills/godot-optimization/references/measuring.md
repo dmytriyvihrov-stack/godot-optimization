@@ -37,8 +37,8 @@ Read it like this:
 
 ## What can fool the meter
 
-- **Two clock states.** An integrated GPU can run a whole run at half its speed. The same paused frame read about 3 ms in one
-  run and 8 in the next. Compare GPU times only inside one run.
+- **Two clock states.** An integrated GPU can run a whole run at half its speed. The same paused frame read 2.9 ms in one
+  run and 8.3 in the next. Compare GPU times only inside one run.
 - **Old and new inside one run.** Put both ways behind a temporary switch, flip it every second or two, file each frame
   under its side, and run it once more with the sides swapped. The machine's noise falls on both alike.
 - **The meter's own cost.** A bot that plays the level is inside the tick you are timing (its path search can be the longest tick of

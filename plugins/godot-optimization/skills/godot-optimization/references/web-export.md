@@ -79,7 +79,7 @@ top).
   Make the change in the exported JavaScript file after each export, and let the build fail if the text to replace is not
   found.
 - The same goes for the game: nothing that reads state or pixels back from WebGL each frame.
-- **Scripts and physics run two to three times slower** than on the desktop. A physics tick of 7 ms there passes a 60th of a
+- **Scripts and physics run about 2.5 times slower** than on the desktop. A physics tick of 7 ms there passes a 60th of a
   second here, and then the engine runs up to 8 catch-up ticks a frame: 4 to 7 frames a second. Log the ticks a frame.
 - **Measure in a real browser window in front**, with the game's own log of its busy time. A page without focus or in a
   hidden pane is paced by a timer.
