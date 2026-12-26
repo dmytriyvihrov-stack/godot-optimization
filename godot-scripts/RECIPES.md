@@ -6,15 +6,17 @@ Full working versions of the first two are `prim.gd` and `tri_batch.gd` in this 
 ## 1. Per-frame shapes as four-point primitives
 
 ```gdscript
-## A quad or triangle with a colour a point, cut 0-1-3 / 1-2-3 as draw_polygon cuts it. Every primitive has four points
-## (a batch breaks when the point count changes), so a triangle repeats its last point.
+## A quad or triangle with a colour a point, cut where draw_polygon cuts it. Which diagonal that is depends on the way the
+## corners run and on the shape, so the engine is asked. Every primitive has four points (a batch breaks when the point
+## count changes), so a triangle repeats its last point. `prim.gd` asks only for quads that are not plainly
+## convex, which saves a triangulation for the rest.
 static func quad(ci: CanvasItem, pts: PackedVector2Array, cols: PackedColorArray) -> void:
-	var none: PackedVector2Array = PackedVector2Array()
-	if pts.size() == 3:
-		ci.draw_primitive(PackedVector2Array([pts[0], pts[1], pts[2], pts[2]]), PackedColorArray([cols[0], cols[1], cols[2], cols[2]]), none)
-		return
-	ci.draw_primitive(PackedVector2Array([pts[0], pts[1], pts[3], pts[3]]), PackedColorArray([cols[0], cols[1], cols[3], cols[3]]), none)
-	ci.draw_primitive(PackedVector2Array([pts[1], pts[2], pts[3], pts[3]]), PackedColorArray([cols[1], cols[2], cols[3], cols[3]]), none)
+	var idx: PackedInt32Array = Geometry2D.triangulate_polygon(pts)
+	for k: int in range(0, idx.size(), 3):
+		var a: int = idx[k]
+		var b: int = idx[k + 1]
+		var c: int = idx[k + 2]
+		ci.draw_primitive(PackedVector2Array([pts[a], pts[b], pts[c], pts[c]]), PackedColorArray([cols[a], cols[b], cols[c], cols[c]]), PackedVector2Array())
 
 ## Any simple polygon in one colour: the engine's triangulation, a primitive a triangle.
 static func poly(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
@@ -24,7 +26,7 @@ static func poly(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 		ci.draw_primitive(PackedVector2Array([pts[idx[k]], pts[idx[k + 1]], pts[idx[k + 2]], pts[idx[k + 2]]]), c4, PackedVector2Array())
 ```
 
-- draw_circle: 64 points from angle 0, `at + Vector2(cos(TAU*k/64), sin(TAU*k/64)) * r`, as a fan off point 0.
+- draw_circle: 64 points from angle 0, `at + Vector2(cos(TAU*k/64), sin(TAU*k/64)) * r`, as a fan off point 0. Filled and plain only, not a smoothed one or an outline.
 - draw_arc: `points` points, `theta = (i / (points - 1.0)) * clamp(a1 - a0, -TAU, TAU) + a0`, then the polyline.
 - thick draw_polyline: at each inner point `m = (n_prev + n_next).normalized()`, offset `m * (w/2) / max(1/3, m.dot(n_prev))`;
   end points offset by their segment's normal, or joined when the first and last point meet; a quad `[r0, r1, l1, l0]` a
@@ -204,3 +206,74 @@ func _process(_dt: float) -> void:
   enough: three times the canvases the game draws, less the ones the window draws itself. With a big buffer, leave the
   canvases out.
 - Prove it helped: log the texture and buffer memory a frame before and after, in play.
+
+## 10. A tile sheet with its border already on
+
+With `use_texture_padding` on (the default), a `TileSetAtlasSource` reads its sheet back from the graphics card and makes a
+bordered copy at the end of the frame. `tile_pad.gd` in this folder makes the same border from the `Image` you still hold.
+
+```gdscript
+var bordered: Image = TilePad.of(sheet, Vector2i(16, 16))     # may run on a worker thread
+var source: TileSetAtlasSource = TileSetAtlasSource.new()
+TilePad.dress(source, ImageTexture.create_from_image(bordered), Vector2i(16, 16))
+```
+
+The tiles keep their coordinates. Every tile must be one cell of the grid: a tile that covers several cells would get gaps
+inside it. For a sheet that never changes, save `bordered` as a PNG once and set the margins, the
+separation and the padding in the editor. With many tiny tiles the loop itself takes time: run it on a worker, or ahead.
+
+## 11. A game that closes at once
+
+```gdscript
+class_name Closing extends Node
+
+static var now: bool = false
+var _moving: bool = false
+
+## Call it once, from an autoload's _ready.
+static func watch(tree: SceneTree) -> void:
+	tree.root.add_child.call_deferred(Closing.new())
+
+func _ready() -> void:
+	get_parent().child_entered_tree.connect(_stay_last)
+
+func _stay_last(node: Node) -> void:     # a scene change adds the new scene after this node
+	if node != self:
+		_add_again.call_deferred()
+
+func _add_again() -> void:     # move_child is not enough: the order of adding is what counts on the way out
+	var root: Node = get_parent()
+	_moving = true
+	root.remove_child(self)
+	root.add_child(self)
+	_moving = false
+
+func _exit_tree() -> void:     # the child added to the root last is told first
+	if not _moving:
+		now = true
+```
+
+Every job you queue starts with `if Closing.now: return`, and a long one asks again between its steps. Set `Closing.now = true`
+yourself where the game asks to quit, if anything waits there. A job that is writing a file finishes it. Then wait for your
+jobs with `WorkerThreadPool.wait_for_task_completion` as before.
+
+## 12. A cache name that is right in an exported build
+
+An exported build does not hold a script, a picture or a text resource under its own name, so `FileAccess.get_md5` gives an
+empty string there.
+
+```gdscript
+static func stamp(path: String) -> String:
+	var sum: String = FileAccess.get_md5(path)
+	for side: String in [".remap", ".import"]:
+		if sum != "":
+			break
+		var info: ConfigFile = ConfigFile.new()
+		if info.load(path + side) == OK:
+			sum = FileAccess.get_md5(str(info.get_value("remap", "path", "")))
+	if sum == "":
+		push_error("No file to name the cache by: %s" % path)
+	return sum
+```
+
+A picture stored in several formats has keys such as `path.s3tc` in place of `path`.

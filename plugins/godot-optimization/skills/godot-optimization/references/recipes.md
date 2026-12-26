@@ -1,7 +1,13 @@
 # Recipes, in words
 
 Each recipe says what to build and which details matter. Write the GDScript for the user's own project from it: typed, small,
-and proven with the comparison in `measuring.md`. Each drawing recipe was proven pixel-identical to what it replaces.
+and proven with the comparison in the measuring file. Write a tool once: before writing a frame meter, a picture comparison or a
+drawing helper, look for one in the project, and keep a proven one in its tools folder for the next session. Each drawing
+recipe was proven pixel-identical to what it replaces.
+
+In this file: 1 shapes redrawn every frame, 2 many kept shapes as one mesh, 3 redraw on change, 4 cells inside a shape, 5
+comparing two ways of drawing, 6 a long load in slices, 7 a level's first draw in parts, 8 scenes held, 9 video memory taken
+early.
 
 ## 1. Shapes redrawn every frame, as four-point primitives
 
@@ -10,11 +16,14 @@ shape calls.
 
 - Give **every** primitive four points, because a batch breaks when the point count changes. A triangle repeats its last
   point.
-- **A quad with a colour a point**: two primitives, cut the way `draw_polygon` cuts it. The first has corners 0, 1, 3, 3 and
-  the second 1, 2, 3, 3, each with the colours of those corners. Texture coordinates stay an empty array.
+- **A quad with a colour a point**: two primitives, cut along the same diagonal as `draw_polygon`, because a gradient shows
+  the cut. A convex quad with no three corners in line, whose corners run clockwise in the item's own coordinates (y pointing
+  down), is cut into 0, 1, 3, 3 and 1, 2, 3, 3. One that runs the other way is cut into 0, 1, 2, 2 and 0, 2, 3, 3. For any
+  other quad ask `triangulate_polygon`. Each corner keeps its own colour, and texture coordinates stay an empty array.
 - **Any simple polygon in one colour**: ask `Geometry2D` for `triangulate_polygon` and draw one primitive a triangle. When
   the engine cannot triangulate the shape, draw nothing, as the engine does.
-- **A disc**: 64 points on the circle starting at angle 0, drawn as a fan off the first point. This matches `draw_circle`.
+- **A disc**: 64 points on the circle starting at angle 0, drawn as a fan off the first point. This matches a plain
+  filled `draw_circle`. It does not stand in for a smoothed (antialiased) circle or an outline: leave those calls as they are.
 - **An arc**: clamp the span to one full turn either way, spread the asked number of points evenly from the start angle to
   the end angle, both ends included, then draw a polyline through them.
 - **A thick polyline**: each segment has a normal. For an inner point add the normals of the two segments and normalise the
@@ -50,7 +59,8 @@ Write a small `RefCounted` class that collects triangles and draws them at once.
 ## 3. Redraw on change
 
 - Build a small integer key from everything the drawing shows: the animation frame (time multiplied by the picture's own
-  frame rate, plus the item's own phase, rounded down), plus a flag for each state such as broken or lit, each in digits of its own.
+  frame rate, plus the item's own phase, rounded down), plus a flag for each state such as broken or lit, each in digits of
+  its own.
 - Inside `_process`, leave at once when the item is off screen. Otherwise compute the key, and call `queue_redraw` only when it
   differs from the last one.
 - The key must cost less than the drawing it saves. Count how many redraws it spares before keeping it.
@@ -68,7 +78,7 @@ For effects drawn in pixel cells, such as a cone or a ring:
 
 ## 5. Two ways of drawing, compared
 
-See "The pixel proof for a drawing change" in `measuring.md`.
+See "The pixel proof for a drawing change" in the measuring file.
 
 ## 6. A long load in slices
 

@@ -24,6 +24,12 @@ Laptops lie. Before timing anything:
      scene=res://levels/level_3.tscn frames=900 warmup=120 log=user://bench.txt label=before
    ```
 
+   Then run it once more without `--fixed-fps 60` and read `ticks`, both the average and `max`. The fixed step hides the
+   physics ticks that pile up after a slow frame in play: an average above 1 means that frames in play often run
+   more than one tick, so they can be far slower than the first run shows.
+
+   On Windows use the Godot program with `_console` in its name. PowerShell does not wait for the other one.
+
 3. Write down **avg**, **p95**, **worst**, **draw calls**. The p95 matters more than the average: with V-Sync on, any
    frame over 16.7 ms is shown twice, so a game averaging 12 ms with a p95 of 20 feels like 30 to 40 fps.
 
@@ -32,7 +38,8 @@ Laptops lie. Before timing anything:
 Do not guess. Guesses are usually wrong.
 
 1. **Read the meter's split.** High `draw` with low `gpu`: too many commands or draw calls (go to step 4). High `gpu`:
-   fill cost, lights and shadows (step 4, the lights item). Neither: scripts or physics (step 5).
+   fill cost, lights and shadows (step 4, the lights item). High `phys`: physics ticks and collision signals. None of them:
+   scripts (step 5). `gpu none` means that the driver has no timer (ANGLE, the web).
 2. **Time your scripts.** Commit first. Then put `Time.get_ticks_usec()` stopwatches round each `_process`,
    `_physics_process` and `_draw` you suspect, sum them per frame, and rank. Split the top one further.
 3. **Switch things off.** Set `visible = false` on a group of nodes (drawing) or
@@ -65,10 +72,16 @@ Do not guess. Guesses are usually wrong.
   no `Color("#hex")` in loops).
 - Find "who is near" with a grid or per-room lists, not by looping over every entity.
 - Look for work done twice before making it faster.
-- Keep physics at 60 Hz with physics interpolation on; use simple shapes and tight collision layers.
+- Keep the physics tick you have. Physics interpolation makes movement smoother, but shows a body up to one tick late: try it, and
+  decide by the feel. Use simple shapes and tight collision layers.
 - Do heavy loading during a loading screen; pool things that spawn in bursts (bullets, waves).
 - Give frames back between loading steps, and show a new level a few parts at a time.
 - Keep the `PackedScene`s you spawn from in memory, or each one is read and parsed again.
+- A long frame after tile layers are built is often the engine adding a border to each tile: `TilePad` (`tile_pad.gd`) makes it
+  where you choose.
+- If the game is slow to close, tell the queued background jobs first (recipe 11 in [RECIPES.md](godot-scripts/RECIPES.md)).
+- On a body with many shapes, switch a shape off instead of removing it.
+- Eight such cases, each with symptom, check, fix and proof: [cases.md](plugins/godot-optimization/skills/godot-optimization/references/cases.md).
 - Every technique with its numbers, and what gave nothing: [techniques.md](plugins/godot-optimization/skills/godot-optimization/references/techniques.md).
 
 ## Step 6. Prove nothing changed
@@ -79,6 +92,7 @@ Do not guess. Guesses are usually wrong.
   godot --headless --script res://tools/img_diff.gd -- before.png after.png diff.png
   ```
 
+  It ends with exit code 0 when they match, 1 when they differ and 2 when they could not be compared.
   Also compare the old build against itself: anything that differs there (particles, randomness) is noise.
 - **Single shapes:** draw the old call and the new one in two SubViewports and count the pixels that differ (see
   [measuring.md](plugins/godot-optimization/skills/godot-optimization/references/measuring.md)). It should be zero.

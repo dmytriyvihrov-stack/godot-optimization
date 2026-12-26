@@ -12,9 +12,14 @@ extends RefCounted
 ## Only for what is redrawn every frame. A kept drawing (drawn once, redrawn on change) renders its polygons cheaply after
 ## the first frame, while primitives are batched again every frame: there use the engine's calls, or TriBatch for many shapes.
 
+## The engine's own limit under which a corner counts as flat (CMP_EPSILON, core/math/triangulate.cpp).
+const FLAT: float = 0.00001
 
-## A quad, or a triangle, with a colour at each point: draw_polygon's picture to the pixel (prove it with a two-SubViewport diff, see SKILL.md). Its
-## quad is cut 0-1-3, 1-2-3, as draw_polygon cuts it; draw_primitive's own cut (0-2) shades a gradient another way.
+
+## A quad, or a triangle, with a colour at each point: draw_polygon's picture to the pixel (prove it with a two-SubViewport
+## diff, see SKILL.md). A gradient shows which diagonal the quad was cut along, and draw_polygon's choice depends on which
+## way the corners run: 1-3 when every corner turns by a positive cross product, 0-2 when every one is negative. Any other
+## quad (not convex, three corners in line, crossed) is cut by the engine itself, through `poly`.
 static func quad(ci: CanvasItem, pts: PackedVector2Array, cols: PackedColorArray) -> void:
 	if pts.size() == 3:
 		ci.draw_primitive(PackedVector2Array([pts[0], pts[1], pts[2], pts[2]]), PackedColorArray([cols[0], cols[1], cols[2], cols[2]]), PackedVector2Array())
@@ -22,9 +27,23 @@ static func quad(ci: CanvasItem, pts: PackedVector2Array, cols: PackedColorArray
 	if pts.size() != 4:
 		ci.draw_primitive(pts, cols, PackedVector2Array())
 		return
+	var a: Vector2 = pts[1] - pts[0]
+	var b: Vector2 = pts[2] - pts[1]
+	var c: Vector2 = pts[3] - pts[2]
+	var d: Vector2 = pts[0] - pts[3]
+	var ab: float = a.cross(b)
+	var bc: float = b.cross(c)
+	var cd: float = c.cross(d)
+	var da: float = d.cross(a)
 	var none: PackedVector2Array = PackedVector2Array()
-	ci.draw_primitive(PackedVector2Array([pts[0], pts[1], pts[3], pts[3]]), PackedColorArray([cols[0], cols[1], cols[3], cols[3]]), none)
-	ci.draw_primitive(PackedVector2Array([pts[1], pts[2], pts[3], pts[3]]), PackedColorArray([cols[1], cols[2], cols[3], cols[3]]), none)
+	if ab > FLAT and bc > FLAT and cd > FLAT and da > FLAT:
+		ci.draw_primitive(PackedVector2Array([pts[0], pts[1], pts[3], pts[3]]), PackedColorArray([cols[0], cols[1], cols[3], cols[3]]), none)
+		ci.draw_primitive(PackedVector2Array([pts[1], pts[2], pts[3], pts[3]]), PackedColorArray([cols[1], cols[2], cols[3], cols[3]]), none)
+	elif ab < -FLAT and bc < -FLAT and cd < -FLAT and da < -FLAT:
+		ci.draw_primitive(PackedVector2Array([pts[0], pts[1], pts[2], pts[2]]), PackedColorArray([cols[0], cols[1], cols[2], cols[2]]), none)
+		ci.draw_primitive(PackedVector2Array([pts[0], pts[2], pts[3], pts[3]]), PackedColorArray([cols[0], cols[2], cols[3], cols[3]]), none)
+	else:
+		poly(ci, pts, Color.WHITE, cols)
 
 
 ## A convex polygon in one colour (draw_colored_polygon's), cut into a fan off its first point, two triangles a quad.
@@ -56,6 +75,7 @@ static func poly(ci: CanvasItem, pts: PackedVector2Array, col: Color, cols: Pack
 
 
 ## A filled circle (draw_circle's): the engine's 64 sides, pixel for pixel.
+## Not a stand-in for a smoothed (antialiased) circle or an outline.
 static func disc(ci: CanvasItem, at: Vector2, r: float, col: Color) -> void:
 	if r <= 0.0 or col.a <= 0.0:
 		return

@@ -34,8 +34,13 @@ them in place, and the loading work was taken further there.
 ## Worth trying on 4.8, not measured here
 
 From the release notes:
-- Physics queries that write into a result object you keep, instead of making a new dictionary for each ray. This matters
-  to a game that casts hundreds of rays a frame.
+- Physics queries that write into a result object you keep, instead of making a new dictionary for each ray. This matters to
+  a game that casts hundreds of rays a frame. They are on the space state, 2D and 3D: `intersect_ray_into`,
+  `intersect_point_into`, `intersect_shape_into`, `cast_motion_into`, `collide_shape_into` and `get_rest_info_into`. Make the
+  result object once and reuse it.
+- On Windows, moving a mouse of 2000 Hz or more no longer slows the game.
+- The 2D editor has the panels that only the 3D editor had, with draw calls and frame time, in the View menu above the scene.
+  Use them for a first look at what splits a batch, and take the final number in the running game.
 - Removing many child nodes from one parent is much faster.
 - Reading and writing object properties is faster.
 

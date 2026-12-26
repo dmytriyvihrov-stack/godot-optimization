@@ -3,7 +3,8 @@
 Measured on a real 2D project (Compatibility renderer, a laptop with an integrated AMD GPU, a 2496 x 1664 window), found on
 Godot 4.7. Those inside the game are carried over to 4.8; the web engine patches are not built there yet.
 Your numbers will differ: use the order to decide what to look at first, then measure.
-Every cut in the table kept the picture and the play the same.
+The rows that point to the cases file were found later. Every cut in the table kept the picture the same, and the play too, but
+for the one small difference that case 6 names.
 
 | Technique | Before | After | Section |
 |---|---|---|---|
@@ -13,12 +14,19 @@ Every cut in the table kept the picture and the play the same.
 | Shadow casters as outlines, not one a tile | 54 ms of GPU on a paused dark level | 33 ms | 3 |
 | Lit layers cut into pieces of about 4 tiles | 20.0 ms of GPU on a paused frame | 16.2 ms | 3 |
 | Nothing loaded or built twice in a level load | 4.1 s | 2.8 s | 4 |
+| Tile sheets given their border from the image in hand | longest loading frame 243 to 273 ms | 155 to 173 ms | the cases file, 1 |
 | A level's first draw shown in parts | worst loading frame 316 ms | 169 ms | 4 |
 | Long loading steps split or made cheaper | 42 frames over 150 ms | 7 | 4 |
 | Late pictures loaded behind the loading screen | worst frame in play 59 to 70 ms | 41 to 45 ms | 5 |
 | Patching a changed area instead of rebuilding it | 1.0 to 1.3 s | 0.03 to 0.09 s | 4 |
+| A change of two tiles redrawn from kept pieces | 60 ms | 10 ms | the cases file, 2 |
+| Shapes of a big body switched off, not taken out, and unchanged ones left alone | 9.5 ms a change | 0.5 ms | the cases file, 6 |
+| Background jobs told that the game is closing | 12 to 18 s to close on a new profile | about 1 s | the cases file, 4 |
 | The start of a browser build, two engine patches | main thread held 18 to 27 s | 11 to 14 s | the web export file |
 | A web frame without a wait for the GPU | 9 to 12 ms busy on the title | 5 to 6 ms | the web export file |
+
+In this file: 1 drawing, 2 ANGLE and native OpenGL, 3 lights, shadows and tile layers, 4 loading a level, 5 single slow frames in
+play, 6 scripts and physics, 7 what gave nothing.
 
 ## 1. Drawing: fewer, fuller batches
 
@@ -47,8 +55,16 @@ Every cut in the table kept the picture and the play the same.
 - **Two speeds.** On this laptop native OpenGL ran the same build at 12 or at 20 ms a frame, whole runs at a time. ANGLE
   gave 13.5 to 15 every time, so it became the default there, with the fallback to native OpenGL left on. This is one
   machine: compare both on yours, several runs each, and look at the spread as well as the average.
-- **ANGLE has no GPU timer**: the measured GPU time reads 0. Split GPU cost on native OpenGL, or by the wall time of a
-  paused frame, compared inside one run.
+- **ANGLE has no GPU timer**: the measured GPU time reads 0 or a meaningless number. Split GPU cost on native OpenGL, or by
+  the wall time of a paused frame, compared inside one run.
+- **Some players are on ANGLE even if you chose native OpenGL.** On Windows, with the fallback to ANGLE left on, the engine
+  switches to it by itself on the devices in `force_angle_on_devices`: many older Intel HD and Iris chips and Radeon R5, R7
+  and R9 cards. These are often the weakest machines, so test ANGLE even if the game ships on native OpenGL.
+- **Test the first start as well.** Godot keeps compiled shaders on disk, so the developer's machine hides a wait that a new
+  player gets. One particle effect on ANGLE froze the game for 5.6 s on the first start and took 0.03 s on the second. Empty
+  the `shader_cache` folder in the game's user data, use the weakest Windows laptop you can find, and time ANGLE and native
+  OpenGL. The graphics driver may keep a cache of its own, so only the first try on a machine is certain to show the full
+  wait.
 
 ## 3. Lights and shadows, the same look
 
@@ -57,6 +73,11 @@ Every cut in the table kept the picture and the play the same.
 - **Lit layers in pieces.** A light costs every pixel of every item it touches, and an item keeps only a limited number of
   lights, so a level-sized item can silently lose some. Tile layers with a rendering quadrant of 4 and big custom drawings
   cut into 4-tile pieces took 23 percent of the GPU time off. Pieces of 2 tiles gave no more and cost more CPU.
+- **Look at Y-sort before setting the quadrant.** A tile layer with Y-sort on ignores its rendering quadrant and groups its
+  tiles by row, so a row is drawn at its full length. On a map 512 tiles wide with 80 on screen, Godot 4.8 drew all 24 576
+  tiles, against 4 032 with Y-sort off and a quadrant of 4. If only the props need sorting, keep the floor on a layer without
+  it. If the tiles need it, cut the map into several layers side by side: in a test, layers 64 tiles wide drew a quarter as
+  many tiles as a single layer.
 - **Take out what cannot be seen**: an invisible helper layer over the whole level was being lit by every light.
 - **A discard shader on clear pixels pays only under lights.** Without lights it cost more than it saved: wear it only
   while lights stand.
@@ -81,6 +102,15 @@ Every cut in the table kept the picture and the play the same.
 - **Make the next level early**, while a results screen is up. Use it only if everything it was made from (the seed, the
   level, the options) is still the same, and make sure that asking early writes nothing to the save. From the press to the
   level: 1.7 to 1.3 s.
+- **Pictures bigger than they are ever shown.** An uncompressed picture takes 4 bytes a pixel in video memory, whatever its
+  file weighs: 4 MB at 1024 x 1024, 0.25 MB at 256 x 256. List the largest textures, and compare each with its size on screen
+  at the highest resolution the game offers. Size Limit in the import settings shrinks one without touching the source file.
+  The game then sees the smaller size, so a sprite needs a bigger scale and an atlas new regions. Compare screenshots: the
+  picture may change. VRAM compression is no substitute in 2D, because Godot's documentation warns of visible artifacts.
+- **Take every threaded load you asked for.** The order is `load_threaded_request`, then `load_threaded_get_status` once a frame,
+  then `load_threaded_get` when it says loaded. A request that nobody takes stays in memory: in a test on Godot 4.8 a 40 MB
+  resource was still there 60 frames later. A path asked for twice was freed only after it was taken twice. So a level
+  that is left while it loads must still take what it asked for, and drop it.
 
 ## 5. Single slow frames in play
 
@@ -90,7 +120,10 @@ Every cut in the table kept the picture and the play the same.
   the whole window with its smaller levels (21 MB at 2496 x 1664). Each canvas drawn takes a set of buffers, and the renderer adds
   more sets when the GPU falls behind, 1 to 2 ms each. Cause both behind the loading screen. The largest amount taken in
   one frame of play went from 5.9 to 0.4 MB.
-- **First use of a blend mode or material**: draw it once into a tiny viewport on the title screen.
+- **First use of a blend mode or material**: draw it once into a tiny viewport on the title screen. A viewport with no light
+  in it warms only the unlit program: add a light there for whatever will be lit in play. Each kind of drawing is a program
+  too. One small new material on ANGLE cost 60 to 90 ms as a rect, then 55 to 70 more each as a primitive, a polygon and a
+  `MultiMesh`, and 90 to 125 as a nine-patch. An atlas rect after a plain one cost almost nothing.
 - **The same second in two runs of one seed** means the hitch is real. A hitch that moves is the machine.
 
 ## 6. Scripts and physics

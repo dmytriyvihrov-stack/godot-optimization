@@ -1,5 +1,8 @@
 # Measuring a Godot 4 frame
 
+In this file: the frame meter, what can fool it, splitting a frame, the pixel proof for a drawing change, the whole-screen proof,
+testing the proof itself, proving that the game plays the same, a benchmark log.
+
 ## The frame meter
 
 Write it as a script that extends `SceneTree`: the script loads a scene, turns V-Sync off, sets the engine's `max_fps` to 0, skips a
@@ -7,29 +10,43 @@ warm-up, records every frame, and prints one line plus the five worst frames.
 
 For each frame record:
 - the wall time since the last frame, from the engine's microsecond clock;
+- the physics step: the time from the rendering server's `frame_post_draw` to the script's `_process`. It takes in every tick
+  of the frame and the collision signals, which run before the first tick reaches a script. Godot's own monitor for physics
+  time is no use here: it is renewed once a second and keeps the largest value;
 - the draw step: the time between the rendering server's `frame_pre_draw` and `frame_post_draw` signals;
-- the GPU and render CPU time of the root viewport, after switching on `viewport_set_measure_render_time` (they arrive a few
-  frames late);
-- the draw calls and the items drawn, from the rendering server's `get_rendering_info`.
+- the GPU and render CPU time, summed over the root viewport and every `SubViewport`, after switching on
+  `viewport_set_measure_render_time` for each. A GPU time belongs to a frame drawn several frames earlier (six, in a test on
+  Godot 4.8), so report its average and its largest value, and never print it beside a slow frame as that frame's cost;
+- the draw calls and the items drawn, from the rendering server's `get_rendering_info`;
+- the physics ticks since the last frame, from the engine's `get_physics_frames`.
 
-The line it prints: average, p95 and worst of the wall time, the number of frames over 17, 33 and 50 ms, and the averages of
-the rest. Append the same line to a text file.
+The line it prints: average, p95 and worst of the wall time, the number of frames over 17, 33 and 50 ms, the averages of
+the rest, and the most ticks in one frame. Append the same line to a text file.
 
 Start it as the project's main loop script, with these settings:
 
 - A fixed step of 60 frames a second, so every run steps the game the same way and two builds see the same frames.
+- Then one more run **without** the fixed step. The fixed step gives every frame the same number of physics ticks, however
+  slow it was, so it hides the ticks that pile up in play. In a test where each physics tick took 20 ms, the meter read
+  21 ms a frame with the fixed step and 162 without it, at 8 ticks a frame.
 - Windowed, never headless: the headless renderer draws nothing, so drawing costs vanish.
 - The dummy audio driver: silent, and audio threads out of the numbers.
 - The script's own arguments, as key=value pairs: `scene` (the scene to load), `frames` (how many to record, for example
   900), `warmup` (how many to skip first, for example 120), `log` (a text file to append to) and `label` (a name for the
   build, such as before or after).
+- A failing exit code and no line in the log when the level did not load. `change_scene_to_file` returns an error instead of
+  stopping, and an empty window then measures as a perfect level of about 1 ms.
 - A hard time limit on the run, so a hung one cannot block the next.
 - If the game starts from a menu or deals a level from a seed, have the script start that level directly with a
   fixed seed and a throwaway save.
+- A script run this way is compiled before the project's autoloads exist, so it fails if it names one, or names or preloads
+  a class that does. Wait one frame, take the autoload from the root node with `get_node`, and `load` such helper scripts.
 
 Read it like this:
 - **avg** says how heavy the level is; **p95** and **worst** say how it feels. With V-Sync on, every frame over 16.7 ms
   is shown for two refreshes.
+- **phys** is the whole physics step. High with one tick a frame, the tick is heavy. High with several, the frames were slow and
+  physics is catching up.
 - **draw** (frame_pre_draw to frame_post_draw) is the CPU cost of submitting the picture; **gpu** is the GPU's.
   A high draw with a low gpu means too many commands or draw calls; a high gpu means fill (lights, shadows, overdraw).
 - **calls** is draw calls in the frame. Hundreds to low thousands in 2D usually means unbatched polygons or one
@@ -41,14 +58,22 @@ Read it like this:
   run and 8.3 in the next, so compare GPU times only inside one run.
 - **Old and new inside one run.** Put both ways behind a temporary switch, flip it every second or two, file each frame
   under its side, and run it once more with the sides swapped. The machine's noise falls on both alike.
-- **The meter's own cost.** A bot that plays the level is inside the tick you are timing (its path search can be the longest tick of
-  the run). Time it apart and take it off. A stopwatch round a callback costs a few microseconds a call, so a script with
-  many instances reads high.
+- **The meter's own cost.** A bot that plays the level is inside the tick you are timing (its path search can be the longest
+  tick of the run). Time it apart and take it off. A stopwatch round a callback costs a few microseconds a call, so a script
+  with many instances reads high.
 - **The least of three runs, tick by tick**, when a fixed seed plays the same game each time: what lies above the least is
   the machine.
-- **ANGLE has no GPU timer**: 0 there means no reading.
+- **ANGLE and the web have no GPU timer.** The reading is 0, or a meaningless number: one test on ANGLE read 399 931 ms.
+  Leave the column out there.
+- **A fast mouse on Windows before 4.8.** Godot's notes for 4.8 say that moving a mouse of 2000 Hz or more could slow a game
+  badly, and that 4.8 mends it. On 4.7, keep the mouse still while measuring, and ask a player with sudden drops which mouse
+  they have. Not measured here.
+- **The wrong program on Windows.** Use the one with `console` in its name. A script may not wait for the plain one, so
+  it reads no exit code and starts the next run too early.
 - **The editor is not the export.** Reading a texture's image comes from memory in the editor and from the GPU in an
   exported game, so run the benchmark from an exported build too.
+- **A slow load on a busy machine.** Print beside the total the time of one step that did not change, such as a generator with a
+  fixed seed. When that step is slower too, the machine was busy and the run does not count.
 - **A warm-up you did not see**: if the title screen prepares effects, a run that skips the title pays for them in play.
 
 ## Splitting a frame
@@ -73,14 +98,17 @@ Write a script that extends `SceneTree` and draws the old call and the new one s
 4. Count the pixels where it is over 2 out of 255. Print the count, and end with a failing exit code if it is not zero.
 5. Print how many pixels the old way drew as well. If it drew none, the test proved nothing.
 
-This test runs windowed, with the dummy audio driver. Test every shape size and colour case the game uses, not one.
+This test runs windowed, with the dummy audio driver. Test every shape size and colour case the game uses, not one, and every
+shape with its corners listed in both directions: the engine cuts a quad differently for each.
 
 ## The whole-screen proof
 
 Save a picture of the same frame of the same level and seed from both builds: after a fixed number of frames at the fixed
 step, read the root viewport's texture as an image and save it as a PNG. Then compare the two files with a second script that
-counts the pixels where red, green or blue differs by more than 2 out of 255, prints the box they fall in, and saves a picture of the differences. That script may run
-headless.
+counts the pixels where red, green, blue or alpha differs by more than 2 out of 255, prints the box they fall in, and saves a
+picture of the differences. That script may run headless. Have it end with one exit code for the same, another for different
+and a third for a pair it could not compare (a missing file, different sizes), so that a batch of checks cannot pass by
+mistake.
 
 Snap the old build twice and diff those too: whatever differs there (particles, a random flicker) is noise; only
 differences outside it count.
@@ -100,6 +128,8 @@ differences outside it count.
   old build against itself: where it differs from itself, it proves nothing.
 - For a rewritten function, run the old and the new side by side in the game for a while and compare every answer.
 - For a map kept up to date in pieces, compare it with one built whole, each tick.
+- Work that finishes on another thread, such as a navigation bake, lands on a tick that the machine picks, so two runs of one
+  build drift apart. For the test only, make that work wait for its result.
 - Two traps in GDScript: `Array(typed_array)` can be the same list and not a copy, so comparing with it later never
   differs (use `duplicate()`). And on Windows `pow` can differ in its last digit between the main thread and a worker
   thread, so generate both sides of a comparison on the same kind of thread.

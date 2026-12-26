@@ -34,6 +34,22 @@ Ask Claude in your Godot project:
 3. **"Set up a benchmark for my game."** Fixed levels and a text log. Run it again before each release and see which change
    made a level slower.
 
+## What's new in 1.2
+
+Eight costs that are easy to miss, each with its symptom, check, fix and proof. Measured on one 2D project:
+
+| | before | after |
+|---|---|---|
+| Tile sheets given their border by your code, not the engine: the longest frame of a load | 243 to 273 ms | 155 to 173 ms |
+| A change of two tiles redrawn from kept pieces | 60 ms | 10 ms |
+| Collision shapes in a big body switched off instead of taken out, and unchanged ones left alone | 9.5 ms | 0.5 ms |
+| Background jobs told that the game is closing: a new player's game closes | 12 to 18 s | about 1 s |
+
+Also new: caches that go stale only in exported builds, the first `GPUParticles2D` that can freeze a game on ANGLE and in browsers,
+warming a material the right way, music that arrives after a web build has started. A review of the whole skill found mistakes in
+the frame meter, the picture comparison and the batched quads. They are fixed: if you copied `frame_meter.gd`, `img_diff.gd` or
+`prim.gd` before, take the new ones.
+
 ## What's new in 1.1
 
 | | before | after |
@@ -53,7 +69,7 @@ and notes on moving from Godot 4.7 to 4.8. All changes: [CHANGELOG](plugins/godo
 
 - **A table of symptoms**: what you see, and where to look first.
 - **Checking the machine first**: battery, CPU load and other programs fake slow runs, so it checks them before any timing.
-- **Measuring**: a frame meter (average, p95, worst, frames over 17 / 33 / 50 ms, draw step, GPU, draw calls), wrapping
+- **Measuring**: a frame meter (average, p95, worst, frames over 17 / 33 / 50 ms, physics step, draw step, GPU, draw calls), wrapping
   `_process` / `_draw` with stopwatches, switching groups off until the cost moves, first-time cost or content.
 - **2D drawing in the Compatibility renderer (GLES3 / WebGL 2)**: why `draw_polygon`, `draw_circle`, `draw_arc` and
   `draw_polyline` are a draw call each, when to use `draw_primitive`, when to use one `ArrayMesh`, what breaks
@@ -61,6 +77,8 @@ and notes on moving from Godot 4.7 to 4.8. All changes: [CHANGELOG](plugins/godo
 - **GDScript hot paths**: typing, packed arrays, allocation, spatial lookups, work done twice.
 - **Loading and hitches**: a load in slices, a level's first draw in parts, video memory taken before the fight.
 - **ANGLE or OpenGL on Windows**: how to compare them, and the buffer size that decides it.
+- **Eight hidden costs**: tile sheet borders, small changes that redraw a lot, sheets made twice, slow closing, stale caches in
+  exports, big collision bodies, fast shots, level generators.
 - **Physics and frame pacing**: physics interpolation, V-Sync and why the p95 matters more than the average.
 - **Proving it looks the same**: shape-against-shape SubViewport diffs and whole-screen diffs.
 - **Keeping it fast**: a benchmark log and a performance guideline in the repo.
@@ -78,7 +96,8 @@ project. Take these if you want ready files:
 | `tri_batch.gd` | `TriBatch`: many shapes of a kept drawing triangulated into one `ArrayMesh`, one `draw_mesh`. |
 | `frame_meter.gd` | A frame meter for any scene; prints avg / p95 / worst / spikes and appends to a log. |
 | `img_diff.gd` | Two screenshots pixel against pixel, with a diff image. |
-| [`RECIPES.md`](godot-scripts/RECIPES.md) | All nine recipes with code: batches, redraw keys, a load in slices, a first draw in parts, held scenes, video memory. |
+| `tile_pad.gd` | `TilePad`: a tile sheet with the border that `TileSetAtlasSource` would otherwise make for itself in one long frame. |
+| [`RECIPES.md`](godot-scripts/RECIPES.md) | All recipes with code: batches, redraw keys, a load in slices, a first draw in parts, held scenes, video memory, tile borders, a quick close, cache names. |
 
 ## Install
 
