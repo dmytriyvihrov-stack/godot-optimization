@@ -105,6 +105,8 @@ Do not guess. Guesses are usually wrong.
 2. If any level got worse, fix it or explain it before shipping.
 3. Write the before and after numbers in your changelog.
 4. Rerun the benchmark whenever you change drawing or per-frame code.
+5. See the history as two charts, the average speed and the longest freeze of every build: `python bench_chart.py bench.txt`
+   ([bench_chart.py](godot-scripts/bench_chart.py)). Give each build its own `label=` when you measure.
 
 ## Web builds: load faster
 

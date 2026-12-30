@@ -50,6 +50,7 @@ Pick the one that fits the request. When a job ends, offer the next one in a sin
    that looks the same. Mark what still has to be measured.
 3. **"Keep it fast."** Set up a benchmark on three to five fixed levels, write the first numbers down, and run it again
    before each release or after each big change. Then compare with the last entry and name the change that made a level slower.
+   Show the history as two charts: the average speed and the longest freeze, version by version.
 
 ## What a symptom usually means
 
@@ -222,6 +223,9 @@ General Godot advice, not measured on the project above: measure each on the use
 - A benchmark script on fixed levels and seeds at the target resolution, each run capped, on a throwaway save, appending
   one line a level (avg, p95, worst, frames over 17 / 33, GPU, draw calls) to a text log. Not a csv file inside the Godot
   project: Godot imports it as a translation. Every change that touches drawing or per-frame code adds its lines.
+- From three measured versions on, draw the log as two charts, never as one: the average speed, and the longest single frame.
+  They move apart: a level can keep its average and lose its freezes, or gain speed and still stop dead once a minute. How to
+  draw them honestly is in the measuring file.
 - Ship each cut with before and after numbers in the changelog, and the machine's conditions beside them.
 
 ## Done when

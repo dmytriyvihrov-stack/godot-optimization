@@ -34,6 +34,11 @@ Ask Claude in your Godot project:
 3. **"Set up a benchmark for my game."** Fixed levels and a text log. Run it again before each release and see which change
    made a level slower.
 
+## What's new in 1.3
+
+The benchmark log as two charts: the average speed and the longest freeze, version by version. An average hides a freeze, so the
+two are never one number. Claude draws them from your log, or run [`bench_chart.py`](godot-scripts/bench_chart.py) on it yourself.
+
 ## What's new in 1.2
 
 Eight costs that are easy to miss, each with its symptom, check, fix and proof. Measured on one 2D project:
@@ -81,7 +86,7 @@ and notes on moving from Godot 4.7 to 4.8. All changes: [CHANGELOG](plugins/godo
   exports, big collision bodies, fast shots, level generators.
 - **Physics and frame pacing**: physics interpolation, V-Sync and why the p95 matters more than the average.
 - **Proving it looks the same**: shape-against-shape SubViewport diffs and whole-screen diffs.
-- **Keeping it fast**: a benchmark log and a performance guideline in the repo.
+- **Keeping it fast**: a benchmark log, two charts from it (average speed, longest freeze) and a performance guideline in the repo.
 - **Web export**: what is really in the `.pck`, a slim engine build without 3D, two engine patches for a faster start
   ([engine/](engine/)).
 - **Godot 4.8**: what carries over from 4.7, what to check when moving.
@@ -95,6 +100,7 @@ project. Take these if you want ready files:
 | `prim.gd` | `Prim`: quads, polygons, discs, arcs and polylines as batched four-point `draw_primitive`s, matching the engine's pixels. For drawings redrawn every frame. |
 | `tri_batch.gd` | `TriBatch`: many shapes of a kept drawing triangulated into one `ArrayMesh`, one `draw_mesh`. |
 | `frame_meter.gd` | A frame meter for any scene; prints avg / p95 / worst / spikes and appends to a log. |
+| `bench_chart.py` | The frame meter's log as one page with two charts: the average speed and the longest freeze of every build. Plain Python, no packages. |
 | `img_diff.gd` | Two screenshots pixel against pixel, with a diff image. |
 | `tile_pad.gd` | `TilePad`: a tile sheet with the border that `TileSetAtlasSource` would otherwise make for itself in one long frame. |
 | [`RECIPES.md`](godot-scripts/RECIPES.md) | All recipes with code: batches, redraw keys, a load in slices, a first draw in parts, held scenes, video memory, tile borders, a quick close, cache names. |

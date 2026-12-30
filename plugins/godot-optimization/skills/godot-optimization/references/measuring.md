@@ -1,7 +1,7 @@
 # Measuring a Godot 4 frame
 
 In this file: the frame meter, what can fool it, splitting a frame, the pixel proof for a drawing change, the whole-screen proof,
-testing the proof itself, proving that the game plays the same, a benchmark log.
+testing the proof itself, proving that the game plays the same, a benchmark log, two charts from the log.
 
 ## The frame meter
 
@@ -140,3 +140,23 @@ Pick three to five fixed levels and seeds that stress different things (many uni
 script runs the frame meter on each with its `log` argument pointing at one text file, so every build
 appends its lines with a label. Before shipping a change that touches drawing or per-frame code, run old and new
 alternated twice and compare. A level that got worse is fixed or explained before the change ships.
+
+## Two charts from the log
+
+An average hides a freeze: 899 frames of 10 ms and one of 400 still average about 10.4 ms, and the player remembers the 400.
+So show the history of a level as two charts, one above the other, with the versions in the same order along the bottom:
+
+1. **The average speed**, in frames per second (1000 divided by the average in ms). Higher is better. Mark 60 with a dashed line.
+2. **The longest freeze**, the worst frame of the run in ms. Lower is better. Mark 33 ms, two refreshes of a 60 Hz screen.
+
+To keep them honest:
+
+- One level, one seed, one window size and one machine a chart. Levels go on charts of their own.
+- A version measured several times is shown by its quietest run, the one with the lowest average, because nothing makes a run
+  faster than the build is. Take the longest freeze from that same run, never the best number of each from different runs.
+- The longest freeze is a single frame, so it jumps from run to run. Believe a change that holds over several versions, and
+  check a sudden one with two more runs.
+- Leave out runs on battery or on a busy machine, and leave no version out because it looks bad: a rise says when
+  something was added.
+- Both axes start at zero. Never put the two on one chart with two scales.
+- Write under the chart what changed besides the code: more content on the level, another graphics driver, a new engine version.

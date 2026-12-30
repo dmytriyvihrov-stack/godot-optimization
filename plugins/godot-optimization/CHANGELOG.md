@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+New, measuring:
+- The history of a level as two charts, the average speed and the longest freeze, version by version, and how to draw them so
+  that they do not flatter the game.
+
 ## 1.2.0
 
 Fixed:
